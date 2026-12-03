@@ -57,6 +57,15 @@ class SweepInfo(NamedTuple):
         """
         return self.expiry_height is not None and local_height >= self.expiry_height
 
+    def must_be_swept_alone(self, local_height: int) -> bool:
+        """Whether the other party can spend the input, and thus evict a tx that sweeps it with others."""
+        if not self.can_be_contested:
+            return False
+        if self.their_cltv_abs:
+            return local_height >= self.their_cltv_abs
+        # they can spend it at any time. htlc txs are batched nevertheless: each one needs a coin of ours
+        return not self.txout
+
     @property
     def csv_delay(self):
         return self.txin.get_block_based_relative_locktime() or 0
@@ -293,11 +302,6 @@ def sweep_our_ctx(
                 txin=htlc_tx.inputs()[0],
                 txout=htlc_tx.outputs()[0],
                 can_be_contested=True,
-                # - actually, we might want to batch depending on the context
-                #   f(amount in htlc, remaining_time, number of available utxos for anchors)
-                #   - in particular, it would be safe to batch htlcs where
-                #        htlc_direction, htlc.payment_hash, htlc.cltv_abs
-                #     all match. That is, MPP htlcs for the same payment.
                 dust_override=False,
             )
         else:
@@ -681,7 +685,6 @@ def sweep_their_ctx(
                 txin=txin,
                 txout=None,
                 can_be_contested=True,
-                # (still, in some cases we could batch, see comment in sweep_our_ctx)
                 dust_override=False,
             )
     # received HTLCs, in their ctx --> "timeout"

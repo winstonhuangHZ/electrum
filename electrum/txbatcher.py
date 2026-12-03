@@ -133,9 +133,15 @@ class TxBatcher(Logger):
                 return
         fee_policy_name = key
         sweeps_only = sweep_info.can_be_contested or sweep_info.is_anchor()
-        if sweeps_only:
+        if sweep_info.is_anchor() or sweep_info.must_be_swept_alone(self.wallet.adb.get_local_height()):
             # create a batch only for that input. an anchor spends an unconfirmed ctx: a replacement cannot add it (BIP 125 rule 2)
             key = sweep_info.txin.prevout.to_str()
+        elif sweep_info.can_be_contested:
+            # batched until the other party can time it out: an htlc tx, or an input that they cannot spend before
+            key = f'{key}_contested'
+            if sweep_info.txout:
+                # an htlc tx is signed with its locktime, which our tx must have
+                key += f'_{sweep_info.our_cltv_abs}'
         # the batch whose tx spends the input needs it to sign replacements, whatever its key, e.g. from an older version
         batch = next((b for b in list(self.tx_batches.values()) if b.spends(sweep_info.txin.prevout)), None)
         if batch is None:
@@ -310,6 +316,10 @@ class TxBatch(Logger):
         """Whether another party can spend an input of the batch."""
         return any(s.can_be_contested for s in list(self.batch_inputs.values()))
 
+    def _should_be_dropped(self, sweep_info: SweepInfo) -> bool:
+        """Whether the other party can time out sweep_info, and thus evict a tx that sweeps it with our other inputs."""
+        return len(self.batch_inputs) > 1 and sweep_info.must_be_swept_alone(self.wallet.adb.get_local_height())
+
     @locked
     def add_payment_output(self, output: 'PartialTxOutput') -> None:
         # todo: maybe we should raise NotEnoughFunds here
@@ -404,6 +414,11 @@ class TxBatch(Logger):
                 self.logger.info(f"sweep expired, giving up on {sweep_info.name} {prevout}")
                 self.batch_inputs.pop(prevout)
                 continue
+            if self._should_be_dropped(sweep_info):
+                # it is added again, to a batch of its own
+                self.logger.info(f"the other party can spend {sweep_info.name} {prevout}: sweeping it apart")
+                self.batch_inputs.pop(prevout)
+                continue
             prev_txid, index = prevout.to_str().split(':')
             if not (prev_tx := self.wallet.adb.db.get_transaction(prev_txid)):
                 continue
@@ -478,8 +493,8 @@ class TxBatch(Logger):
         txid = self.wallet.adb.db.get_spent_outpoint(prev_txid, int(index))
         wallet_tx = self.wallet.adb.get_transaction(txid) if txid else None
         if not wallet_tx:
-            if self._sweeps_only and not self.batch_inputs:
-                # our last tx is gone and nothing is left to sweep, e.g. the other party's spend was mined
+            if self._sweeps_only and (not self.batch_inputs or any(self._should_be_dropped(s) for s in list(self.batch_inputs.values()))):
+                # our last tx is gone, and nothing is left to sweep, e.g. the other party's spend was mined, or an input leaves the batch
                 self._start_new_batch(None)
             return None
         tx = PartialTransaction.from_tx(wallet_tx)  # strips witness (hence rebroadcasting wallet_tx below)
@@ -499,13 +514,18 @@ class TxBatch(Logger):
             self.logger.info(f'removing {txid}, which replaced our base tx and is local')
             self.wallet.adb.remove_transaction(txid)
             return None
+        elif tx.has_change() and self.has_only_batch_outputs(tx):
+            self.logger.info(f'base tx was replaced by {tx.txid()}')
+            self._new_base_tx(tx)
+        elif self.is_contested():
+            # another party spent an input: sweep the others without waiting, nothing can be paid twice
+            self.logger.info(f'base tx was replaced by {txid}, which spends a contested input')
+            self._start_new_batch(tx)
+            return await self.find_base_tx()
         elif not tx.has_change():
             # our next tx would not conflict with the tx it replaced
             self.logger.info(f'base tx was replaced by {txid}, which has no change. waiting until it is mined', only_once=True)
             return tx
-        elif self.has_only_batch_outputs(tx):
-            self.logger.info(f'base tx was replaced by {tx.txid()}')
-            self._new_base_tx(tx)
         else:
             # another spender took _prevout, e.g. the GUI or another batch. replacing its tx would pay its outputs:
             # chain onto it instead. like it, our next tx conflicts with our previous txs, so nothing is paid twice
@@ -513,6 +533,12 @@ class TxBatch(Logger):
             self._start_new_batch(tx)
             return await self.find_base_tx()
         if tx_mined_status.height() in [TX_HEIGHT_LOCAL]:
+            sweeps = [s for txin in tx.inputs() if (s := self.batch_inputs.get(txin.prevout))]
+            if self._broadcast_heights.get(txid) != self.wallet.adb.get_local_height() and any(self._should_be_dropped(s) for s in sweeps):
+                # the other party may have evicted it, and could do it again: the next tx sweeps the others
+                self.logger.info(f'removing {txid}: the other party can spend one of its inputs')
+                self.wallet.adb.remove_transaction(txid)
+                return await self.find_base_tx()
             # this may happen if our Electrum server is unresponsive
             # server could also be lying to us. Rebroadcasting might
             # help, if we have switched to another server.
