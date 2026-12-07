@@ -176,6 +176,10 @@ class TxBatcher(Logger):
         # used to prevent GUI from interfering
         return bool(self.find_batch_of_txid(txid))
 
+    def is_sweeps_only_tx(self, txid: str) -> bool:
+        """Whether txid is a tx of a batch for an anchor or contested inputs."""
+        return any(b._sweeps_only and b.is_mine(txid) for b in list(self.tx_batches.values()))
+
     async def run_batch(self, key: str, batch: 'TxBatch') -> None:
         await batch.run()
         self.delete_batch(key)
