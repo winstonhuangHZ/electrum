@@ -668,8 +668,11 @@ class SwapManager(Logger):
                 return
         else:
             assert swap.preimage, f"reverse swap missing preimage? {swap.payment_hash.hex()=}"
+            if public_preimage:
+                # our claim tx might be evicted
+                self.lnworker.save_preimage(swap.payment_hash, public_preimage, mark_as_public=True)
             # if we revealed the preimage before we must continue trying to claim
-            if remaining_time <= MIN_LOCKTIME_DELTA_FOR_CLAIM and public_preimage is None:
+            if remaining_time <= MIN_LOCKTIME_DELTA_FOR_CLAIM and not self.lnworker.is_preimage_public(swap.payment_hash):
                 self.logger.warning(f'not claiming reverse swap {swap.payment_hash.hex()}, locktime too close: {remaining_time=}')
                 return
             if self.network.config.TEST_SWAPSERVER_REFUND:
@@ -686,7 +689,8 @@ class SwapManager(Logger):
                 return
         name = 'swap claim' if swap.is_reverse else 'swap refund'
         # don't attempt to claim too close to the locktime to avoid rbf race against counterparty refund tx
-        expiry = swap.locktime - MIN_LOCKTIME_DELTA_FOR_CLAIM if swap.is_reverse and public_preimage is None else None
+        can_expire = swap.is_reverse and not self.lnworker.is_preimage_public(swap.payment_hash)
+        expiry = swap.locktime - MIN_LOCKTIME_DELTA_FOR_CLAIM if can_expire else None
         sweep_info = SweepInfo(
             txin=txin,
             our_cltv_abs=locktime,
