@@ -13,7 +13,8 @@ _PATHS = {
     'receive': '<path d="M20 12H5M10 7l-5 5 5 5"/>',
     'addresses': '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17c.4-2 2-3 4-3s3.6 1 4 3"/>',
     'channels': '<path d="M13 3 6 13h5l-1 8 8-11h-5z"/>',
-    'coins': '<circle cx="12" cy="12" r="8.5"/><path d="M9 9h4a2 2 0 0 1 0 4H9zM9 13h4.5a2 2 0 0 1 0 4H9zM11 7v2m2-2v2m-2 8v2m2-2v2"/>',
+    # Lucide "coins", adapted to this set's stroke width; see gui/icons/lucide-isc-license.txt.
+    'coins': '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"/><path d="M15 6h1v4"/><path d="m6.134 14.768.866-.5 2 3.464"/><circle cx="16" cy="8" r="6"/>',
     'contacts': '<circle cx="9" cy="9" r="3"/><path d="M3 20c.3-4 2.5-6 6-6s5.7 2 6 6M16 6a3 3 0 0 1 0 6m1 2c2.5.5 3.7 2.4 4 5"/>',
     'console': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/>',
     'settings': '<circle cx="12" cy="12" r="3"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.5 1.5m9.8 9.8 1.5 1.5m0-12.8-1.5 1.5M7.1 16.9l-1.5 1.5"/>',
