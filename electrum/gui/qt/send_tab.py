@@ -153,7 +153,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
 
         self.paste_button = QPushButton(_('Paste'))
         self.paste_button.clicked.connect(self.do_paste)
-        self.paste_button.setIcon(read_QIcon('copy.png'))
+        self.paste_button.setIcon(read_QIcon('paste.png'))
         self.paste_button.setToolTip(_('Paste invoice from clipboard'))
         self.paste_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 

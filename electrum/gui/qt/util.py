@@ -1307,7 +1307,9 @@ def internal_plugin_icon_path(plugin_name, icon_basename: str):
 
 @lru_cache(maxsize=1000)
 def read_QIcon(icon_basename: str) -> QIcon:
-    return QIcon(icon_path(icon_basename))
+    from .modern_icons import modern_icon
+    icon = modern_icon(icon_basename)
+    return icon if icon is not None else QIcon(icon_path(icon_basename))
 
 
 def read_QPixmap_from_bytes(b: bytes) -> QPixmap:

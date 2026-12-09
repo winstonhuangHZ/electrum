@@ -119,10 +119,11 @@ class StatusBarButton(QToolButton):
         self.setText('')
         self.setIcon(icon)
         self.setToolTip(tooltip)
+        self.setAccessibleName(tooltip)
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.setAutoRaise(True)
-        size = max(25, round(0.9 * sb_height))
-        self.setMaximumWidth(size)
+        size = max(18, round(0.6 * sb_height))
+        self.setMaximumWidth(sb_height)
         self.clicked.connect(self.onPress)
         self.func = func
         self.setIconSize(QSize(size, size))
