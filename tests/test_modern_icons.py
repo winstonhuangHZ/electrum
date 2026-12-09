@@ -57,3 +57,12 @@ class TestModernIcons(unittest.TestCase):
         for index, image in enumerate(images):
             for other in images[index + 1:]:
                 self.assertNotEqual(image, other)
+
+    def test_network_status_variants_are_distinct(self):
+        names = ('status_disconnected', 'status_waiting', 'status_lagging',
+                 'status_lagging_fork', 'status_connected', 'status_connected_fork',
+                 'status_connected_proxy', 'status_connected_proxy_fork')
+        images = [self.render_icon(modern_icon(name + '.png'), '#202020') for name in names]
+        for index, image in enumerate(images):
+            for other in images[index + 1:]:
+                self.assertNotEqual(image, other)

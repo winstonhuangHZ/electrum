@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QDialog, QPushButton, QWidget, QLabel, QVBoxLayout,
 
 from electrum.i18n import _
 from electrum.logging import get_logger
-from electrum.gui.qt.util import Buttons, icon_path, MessageBoxMixin, WWLabel, ResizableStackedWidget, AbstractQWidget
+from electrum.gui.qt.util import Buttons, icon_path, read_QIcon, MessageBoxMixin, WWLabel, ResizableStackedWidget, AbstractQWidget
 
 if TYPE_CHECKING:
     from electrum.simple_config import SimpleConfig
@@ -76,7 +76,7 @@ class QEAbstractWizard(QDialog, MessageBoxMixin):
         error_layout = QVBoxLayout()
         error_layout.addStretch(1)
         error_icon = QLabel()
-        error_icon.setPixmap(QPixmap(icon_path('warning.png')).scaledToWidth(48, mode=Qt.TransformationMode.SmoothTransformation))
+        error_icon.setPixmap(read_QIcon('warning.png').pixmap(48, 48))
         error_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         error_layout.addWidget(error_icon)
         self.error_msg = WWLabel()

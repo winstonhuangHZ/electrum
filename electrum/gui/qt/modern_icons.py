@@ -41,6 +41,14 @@ _PATHS = {
     'bookmark': '<path d="M6 3h12v18l-6-4-6 4z"/>',
     'bookmark_add': '<path d="M6 3h12v18l-6-4-6 4zM9 9h6m-3-3v6"/>',
     'bookmark_remove': '<path d="M6 3h12v18l-6-4-6 4zM9 9h6"/>',
+    'network_off': '<path d="M3 8a14 14 0 0 1 17 1M6 12a9 9 0 0 1 10 0M9 16a4 4 0 0 1 5 0M12 20h.01M3 3l18 18"/>',
+    'network_wait': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'network_lag': '<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 20h.01"/><path d="M20 14v3m0 3h.01"/>',
+    'network_connected': '<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 20h.01"/>',
+    'network_proxy': '<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0M9 16a4 4 0 0 1 5-1"/><rect x="16" y="15" width="5" height="5" rx="1"/><path d="M17.5 15v-1a1 1 0 0 1 2 0v1"/>',
+    'network_fork': '<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 10-1M9 16a4 4 0 0 1 4-1M17 13v3m0 0 3 3m-3-3-3 3"/>',
+    'network_proxy_fork': '<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 10-1M10 15v3m0-1-3 3m3-3 3 3"/><rect x="16" y="15" width="5" height="5" rx="1"/><path d="M17.5 15v-1a1 1 0 0 1 2 0v1"/>',
+    'network_lag_fork': '<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 10-1M10 15v3m0-1-3 3m3-3 3 3M20 14v3m0 3h.01"/>',
 }
 
 _NAMES = {
@@ -57,6 +65,11 @@ _NAMES = {
     'clock3': 'clock3', 'clock4': 'clock4', 'clock5': 'clock5',
     'globe': 'globe', 'picture_in_picture': 'screen', 'bookmark': 'bookmark',
     'bookmark_add': 'bookmark_add', 'bookmark_remove': 'bookmark_remove',
+    'status_disconnected': 'network_off', 'status_waiting': 'network_wait',
+    'status_lagging': 'network_lag', 'status_lagging_fork': 'network_lag_fork',
+    'status_connected': 'network_connected', 'status_connected_fork': 'network_fork',
+    'status_connected_proxy': 'network_proxy',
+    'status_connected_proxy_fork': 'network_proxy_fork',
 }
 
 
@@ -76,11 +89,11 @@ class _PaletteIconEngine(QIconEngine):
         color = palette.color(group, role)
         if mode not in (QIcon.Mode.Disabled, QIcon.Mode.Selected):
             dark = palette.color(QPalette.ColorRole.Window).lightness() < 128
-            if self.name in ('warning', 'pending', 'inflight'):
+            if self.name in ('warning', 'pending', 'inflight', 'network_wait', 'network_lag', 'network_lag_fork', 'network_fork', 'network_proxy_fork'):
                 color.setNamedColor('#f0b45e' if dark else '#8b4c00')
-            elif self.name == 'confirmed':
+            elif self.name in ('confirmed', 'network_connected', 'network_proxy'):
                 color.setNamedColor('#77cf96' if dark else '#18723c')
-            elif self.name == 'expired':
+            elif self.name in ('expired', 'network_off'):
                 color.setNamedColor('#e89393' if dark else '#a63434')
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
                f'fill="none" stroke="{color.name()}" stroke-width="1.7" '
