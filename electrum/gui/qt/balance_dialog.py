@@ -46,7 +46,6 @@ if TYPE_CHECKING:
 COLOR_CONFIRMED = Qt.GlobalColor.green
 COLOR_UNCONFIRMED = Qt.GlobalColor.red
 COLOR_UNMATURED = Qt.GlobalColor.magenta
-COLOR_FROZEN = ColorScheme.BLUE.as_color(True)
 COLOR_LIGHTNING = Qt.GlobalColor.yellow
 COLOR_FROZEN_LIGHTNING = Qt.GlobalColor.cyan
 
@@ -197,7 +196,7 @@ class BalanceDialog(WindowModalDialog):
         piechart = PieChartWidget(
             max(120, 9 * font_height()),
             [
-                (_('Frozen'), COLOR_FROZEN, frozen),
+                (_('Frozen'), ColorScheme.BLUE.as_color(True), frozen),
                 (_('Unmatured'), COLOR_UNMATURED, unmatured),
                 (_('Unconfirmed'), COLOR_UNCONFIRMED, unconfirmed),
                 (_('On-chain'), COLOR_CONFIRMED, confirmed),
@@ -230,7 +229,7 @@ class BalanceDialog(WindowModalDialog):
         #grid.addWidget(QLabel(onchain_fiat_str), 0, 3, alignment=Qt.AlignmentFlag.AlignRight)
 
         if frozen:
-            grid.addWidget(LegendWidget(COLOR_FROZEN), 0, 0)
+            grid.addWidget(LegendWidget(ColorScheme.BLUE.as_color(True)), 0, 0)
             grid.addWidget(QLabel(_("Frozen") + ':'), 0, 1)
             grid.addWidget(AmountLabel(frozen_str), 0, 2, alignment=Qt.AlignmentFlag.AlignRight)
             grid.addWidget(AmountLabel(frozen_fiat_str), 0, 3, alignment=Qt.AlignmentFlag.AlignRight)

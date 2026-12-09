@@ -103,7 +103,7 @@ from .confirm_tx_dialog import ConfirmTxDialog, TxEditorContext
 from .rbf_dialog import BumpFeeDialog, DSCancelDialog
 from .qrreader import scan_qrcode_from_camera
 from .swap_dialog import SwapDialog, InvalidSwapParameters
-from .balance_dialog import (BalanceToolButton, COLOR_FROZEN, COLOR_UNMATURED, COLOR_UNCONFIRMED, COLOR_CONFIRMED,
+from .balance_dialog import (BalanceToolButton, COLOR_UNMATURED, COLOR_UNCONFIRMED, COLOR_CONFIRMED,
                              COLOR_LIGHTNING, COLOR_FROZEN_LIGHTNING)
 
 if TYPE_CHECKING:
@@ -1113,7 +1113,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
                 p_bal = self.wallet.get_balances_for_piechart()
                 self.balance_label.update_list(
                     [
-                        (_('Frozen'), COLOR_FROZEN, p_bal.frozen),
+                        (_('Frozen'), ColorScheme.BLUE.as_color(True), p_bal.frozen),
                         (_('Unmatured'), COLOR_UNMATURED, p_bal.unmatured),
                         (_('Unconfirmed'), COLOR_UNCONFIRMED, p_bal.unconfirmed),
                         (_('On-chain'), COLOR_CONFIRMED, p_bal.confirmed),
