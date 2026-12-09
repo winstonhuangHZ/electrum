@@ -84,11 +84,11 @@ class WalletNavigation(QWidget):
             sidebar_layout.addLayout(preferences_layout)
         self.network_label = QToolButton(sidebar)
         self.network_label.setObjectName('sidebarStatus')
-        self.network_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.network_label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         if on_balance:
             self.network_label.clicked.connect(on_balance)
         self._network_text = ''
-        sidebar_layout.addWidget(self.network_label)
+        sidebar_layout.addWidget(self.network_label, 0, Qt.AlignmentFlag.AlignLeft)
         shell_layout.addWidget(sidebar)
 
         content = QWidget(self)

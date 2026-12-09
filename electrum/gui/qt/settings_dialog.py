@@ -26,9 +26,9 @@
 import ast
 from typing import TYPE_CHECKING, Dict
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QEvent, QTimer, Qt
 from PyQt6.QtWidgets import (QComboBox,  QTabWidget, QDialog, QSpinBox,  QCheckBox, QLabel,
-                             QVBoxLayout, QGridLayout, QLineEdit, QWidget, QHBoxLayout)
+                             QVBoxLayout, QGridLayout, QLineEdit, QWidget, QHBoxLayout, QApplication)
 
 from electrum.i18n import _, get_gui_lang_names
 from electrum import util, platform
@@ -38,6 +38,7 @@ from electrum.gui.common_qt.util import QtEventListener
 from electrum.gui import messages
 
 from .util import ColorScheme, HelpLabel, Buttons, CloseButton
+from .desktop_style import preferences_stylesheet
 
 if TYPE_CHECKING:
     from electrum.simple_config import SimpleConfig, ConfigVarWithConfig
@@ -56,8 +57,23 @@ def checkbox_from_configvar(cv: 'ConfigVarWithConfig') -> QCheckBox:
 
 class SettingsDialog(QDialog, QtEventListener):
 
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.PaletteChange
+                and not getattr(self, '_theme_refresh_pending', True)):
+            self._theme_refresh_pending = True
+            QTimer.singleShot(0, self._refresh_theme)
+
+    def _refresh_theme(self):
+        self.setStyleSheet(preferences_stylesheet(QApplication.palette(), force_dark=self._force_dark))
+        self._theme_refresh_pending = False
+
     def __init__(self, window: 'ElectrumWindow', config: 'SimpleConfig'):
         QDialog.__init__(self)
+        self._theme_refresh_pending = False
+        self._force_dark = config.GUI_QT_COLOR_THEME == 'dark'
+        self.setObjectName('preferencesDialog')
+        self.setStyleSheet(preferences_stylesheet(QApplication.palette(), force_dark=self._force_dark))
         self.setWindowTitle(_('Preferences'))
         self.setMinimumWidth(500)
         self.config = config

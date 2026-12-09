@@ -1,12 +1,35 @@
 """Safety-relevant presentation checks for the transaction editor."""
 import unittest
+import os
 from types import SimpleNamespace
 from unittest.mock import Mock
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtWidgets import QApplication
 
 from electrum.gui.qt.confirm_tx_dialog import TxEditor
 
 
 class TestTxEditorLabels(unittest.TestCase):
+    def test_error_color_tracks_the_current_palette(self):
+        app = QApplication.instance() or QApplication([])
+        original = app.palette()
+        editor = SimpleNamespace(_force_dark=False, error='Not enough funds', messages=[], message_label=Mock())
+        try:
+            palette = QPalette(original)
+            palette.setColor(QPalette.ColorRole.Window, QColor('#ffffff'))
+            app.setPalette(palette)
+            TxEditor._update_message(editor)
+            self.assertIn('#7c1111', editor.message_label.setStyleSheet.call_args.args[0])
+            palette.setColor(QPalette.ColorRole.Window, QColor('#202023'))
+            app.setPalette(palette)
+            TxEditor._update_message(editor)
+            self.assertIn('#f18c8c', editor.message_label.setStyleSheet.call_args.args[0])
+            editor.message_label.setText.assert_called_with('Not enough funds')
+        finally:
+            app.setPalette(original)
+
     def test_clears_stale_fee_when_transaction_disappears(self):
         editor = SimpleNamespace(
             _update_amount_label=Mock(), not_enough_funds=False, tx=None,

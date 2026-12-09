@@ -22,6 +22,7 @@ class Overview(QWidget):
         balance_heading.setObjectName('secondaryText')
         layout.addWidget(balance_heading)
         self.balance = QLabel('--', self)
+        self.balance.setObjectName('walletBalance')
         balance_font = self.balance.font()
         balance_font.setPointSizeF(balance_font.pointSizeF() * 2.1)
         balance_font.setBold(True)

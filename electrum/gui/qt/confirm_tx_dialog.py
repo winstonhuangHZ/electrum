@@ -28,10 +28,10 @@ from functools import partial
 from typing import TYPE_CHECKING, Optional, Union, Sequence
 from enum import Enum, auto
 
-from PyQt6.QtCore import Qt, QTimer, pyqtSlot
-from PyQt6.QtGui import QIcon
+from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSlot
+from PyQt6.QtGui import QIcon, QPalette
 from PyQt6.QtWidgets import (QHBoxLayout, QVBoxLayout, QLabel, QGridLayout, QPushButton, QToolButton,
-                             QComboBox, QTabWidget, QWidget, QStackedWidget)
+                             QComboBox, QTabWidget, QWidget, QStackedWidget, QApplication)
 
 from electrum.i18n import _
 from electrum.util import (UserCancelled, quantize_feerate, profiler, NotEnoughFunds, NoDynamicFeeEstimates,
@@ -56,6 +56,7 @@ from .amountedit import FeerateEdit, BTCAmountEdit
 from .locktimeedit import LockTimeEdit
 from .my_treeview import QMenuWithConfig
 from .swap_dialog import SwapProvidersButton
+from .desktop_style import transaction_stylesheet
 
 if TYPE_CHECKING:
     from .main_window import ElectrumWindow
@@ -73,6 +74,19 @@ class TxEditorContext(Enum):
 
 class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
 
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.PaletteChange
+                and not getattr(self, '_theme_refresh_pending', True)):
+            self._theme_refresh_pending = True
+            QTimer.singleShot(0, self._refresh_theme)
+
+    def _refresh_theme(self):
+        self.setStyleSheet(transaction_stylesheet(QApplication.palette(), force_dark=self._force_dark))
+        if hasattr(self, 'message_label'):
+            self._update_message()
+        self._theme_refresh_pending = False
+
     def __init__(
             self, *, title='',
             window: 'ElectrumWindow',
@@ -84,6 +98,10 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
     ):
 
         WindowModalDialog.__init__(self, window, title=title)
+        self._theme_refresh_pending = False
+        self._force_dark = window.config.GUI_QT_COLOR_THEME == 'dark'
+        self.setObjectName('transactionDialog')
+        self.setStyleSheet(transaction_stylesheet(QApplication.palette(), force_dark=self._force_dark))
         Logger.__init__(self)
         SubmarineSwapMixin.__init__(self, window.create_sm_transport)
         self.main_window = window
@@ -556,12 +574,13 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
         self.pref_menu.addConfig(self.config.cv.WALLET_SPEND_CONFIRMED_ONLY, callback=self.trigger_update)
         self.pref_menu.addConfig(self.config.cv.WALLET_COIN_CHOOSER_OUTPUT_ROUNDING, callback=self.trigger_update)
         self.pref_button = QToolButton()
+        self.pref_button.setObjectName('walletTools')
         self.pref_button.setIcon(read_QIcon("preferences.png"))
-        self.pref_button.setText(_('Tools'))
+        self.pref_button.setText(_('Tools') + ' ▾')
         self.pref_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.pref_button.setMenu(self.pref_menu)
         self.pref_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.pref_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.pref_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         hbox = QHBoxLayout()
         hbox.addWidget(QLabel(text))
         hbox.addStretch()
@@ -735,9 +754,10 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
         pass
 
     def _update_message(self):
-        style = ColorScheme.RED if self.error else ColorScheme.BLUE
+        dark = self._force_dark or QApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
+        color = ('#f18c8c' if dark else '#7c1111') if self.error else ('#8cb3f2' if dark else '#123b7c')
         message_str = '\n'.join(self.messages) if self.messages else ''
-        self.message_label.setStyleSheet(style.as_stylesheet())
+        self.message_label.setStyleSheet('QWidget { color: ' + color + '; }')
         self.message_label.setText(self.error or message_str)
 
     def _update_send_button(self):
