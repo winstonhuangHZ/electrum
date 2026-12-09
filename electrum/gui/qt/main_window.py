@@ -353,6 +353,8 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         if hasattr(self, 'gui_object'):
             ColorScheme.update_from_widget(
                 self, force_dark=self.config.GUI_QT_COLOR_THEME == 'dark')
+            if hasattr(self, 'send_tab'):
+                self.send_tab.payto_e.refresh_semantic_color()
             if hasattr(self, 'history_model') and not self._cleaned_up:
                 self.refresh_tabs()
         self._palette_refresh_pending = False

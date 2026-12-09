@@ -115,6 +115,7 @@ class PayToEdit(QWidget, Logger, GenericInputHandler, QtEventListener):
         GenericInputHandler.__init__(self)
 
         self._text = ''
+        self._semantic_color = None
         self._layout = QStackedLayout()
         self.setLayout(self._layout)
 
@@ -318,12 +319,26 @@ class PayToEdit(QWidget, Logger, GenericInputHandler, QtEventListener):
         return self.line_edit.isReadOnly()
 
     def setStyleSheet(self, stylesheet: str) -> None:
+        self._semantic_color = None
         self.line_edit.setStyleSheet(stylesheet)
         self.text_edit.setStyleSheet(stylesheet)
 
+    def set_semantic_color(self, color) -> None:
+        self._semantic_color = color
+        self.refresh_semantic_color()
+
+    def refresh_semantic_color(self) -> None:
+        if self._semantic_color is not None:
+            stylesheet = self._semantic_color.as_stylesheet(True)
+            self.line_edit.setStyleSheet(stylesheet)
+            self.text_edit.setStyleSheet(stylesheet)
+
     def setFrozen(self, b) -> None:
         self.setReadOnly(b)
-        self.setStyleSheet(ColorScheme.LIGHTBLUE.as_stylesheet(True) if b else '')
+        if b:
+            self.set_semantic_color(ColorScheme.LIGHTBLUE)
+        else:
+            self.setStyleSheet('')
 
     def isFrozen(self):
         return self.isReadOnly()
@@ -334,10 +349,10 @@ class PayToEdit(QWidget, Logger, GenericInputHandler, QtEventListener):
         self.payment_identifier = None
 
     def setGreen(self) -> None:
-        self.setStyleSheet(util.ColorScheme.GREEN.as_stylesheet(True))
+        self.set_semantic_color(util.ColorScheme.GREEN)
 
     def setExpired(self) -> None:
-        self.setStyleSheet(util.ColorScheme.RED.as_stylesheet(True))
+        self.set_semantic_color(util.ColorScheme.RED)
 
     def _handle_text_change(self) -> None:
         if self.isFrozen():

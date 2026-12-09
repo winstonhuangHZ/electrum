@@ -405,7 +405,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
 
     def set_field_validated(self, w, *, validated: Optional[bool] = None):
         if validated is not None:
-            w.setStyleSheet(ColorScheme.GREEN.as_stylesheet(True) if validated else ColorScheme.RED.as_stylesheet(True))
+            w.set_semantic_color(ColorScheme.GREEN if validated else ColorScheme.RED)
 
     def lock_fields(
             self, *,
