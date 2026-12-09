@@ -223,7 +223,8 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
         self.fee_target.setText(text)
 
     def update_feerate_label(self):
-        self.feerate_label.setText(self.feerate_e.text() + ' ' + self.feerate_e.base_unit())
+        rate = self.feerate_e.text()
+        self.feerate_label.setText(rate + ' ' + self.feerate_e.base_unit() if rate else '')
 
     def create_fee_controls(self):
 
@@ -641,6 +642,11 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
                     hint=_('Can be unfrozen in the Addresses or in the Coins tab')
                 )
         if not self.tx:
+            # A previous estimate is no longer the fee for a valid transaction.
+            self.fee_label.setText('--')
+            self.size_label.setAmount(None)
+            self.fiat_fee_label.setAmount(None)
+            self._clear_extra_fees()
             if self.not_enough_funds:
                 self.io_widget.update(None)
             self.set_feerounding_visibility(False)
@@ -723,6 +729,9 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
         pass
 
     def _update_extra_fees(self):
+        pass
+
+    def _clear_extra_fees(self):
         pass
 
     def _update_message(self):
@@ -1126,8 +1135,14 @@ class ConfirmTxDialog(TxEditor):
 
     def _update_extra_fees(self):
         x_fee = run_hook('get_tx_extra_fee', self.wallet, self.tx)
+        self._clear_extra_fees()
         if x_fee:
             x_fee_address, x_fee_amount = x_fee
             self.extra_fee_label.setVisible(True)
             self.extra_fee_value.setVisible(True)
             self.extra_fee_value.setText(self.main_window.format_amount_and_units(x_fee_amount))
+
+    def _clear_extra_fees(self):
+        self.extra_fee_label.setVisible(False)
+        self.extra_fee_value.setVisible(False)
+        self.extra_fee_value.clear()
