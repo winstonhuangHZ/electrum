@@ -15,6 +15,7 @@ _PATHS = {
     'coins': '<circle cx="12" cy="12" r="8.5"/><path d="M9 9h4a2 2 0 0 1 0 4H9zM9 13h4.5a2 2 0 0 1 0 4H9zM11 7v2m2-2v2m-2 8v2m2-2v2"/>',
     'contacts': '<circle cx="9" cy="9" r="3"/><path d="M3 20c.3-4 2.5-6 6-6s5.7 2 6 6M16 6a3 3 0 0 1 0 6m1 2c2.5.5 3.7 2.4 4 5"/>',
     'console': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/>',
+    'settings': '<circle cx="12" cy="12" r="3"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.5 1.5m9.8 9.8 1.5 1.5m0-12.8-1.5 1.5M7.1 16.9l-1.5 1.5"/>',
     'notes': '<path d="M5 3h11l3 3v15H5zM15 3v4h4M8 11h8M8 15h8"/>',
 }
 

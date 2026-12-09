@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
 
 
 class WalletNavigation(QWidget):
-    def __init__(self, tabs, parent=None):
+    def __init__(self, tabs, parent=None, *, on_preferences=None):
         super().__init__(parent)
         self.tabs = tabs
         self._palette_refresh_pending = False
@@ -79,6 +79,20 @@ class WalletNavigation(QWidget):
         self.button_group.setExclusive(True)
         self.button_group.idToggled.connect(self._navigation_toggled)
         sidebar_layout.addWidget(self.navigation, 1)
+        self.preferences_button = None
+        if on_preferences:
+            self.preferences_button = QToolButton(sidebar)
+            self.preferences_button.setObjectName('navigationButton')
+            self.preferences_button.setAccessibleName(_('Preferences'))
+            self.preferences_button.setToolTip(_('Preferences'))
+            self.preferences_button.setIconSize(QSize(20, 20))
+            self.preferences_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            self.preferences_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            self.preferences_button.clicked.connect(on_preferences)
+            preferences_layout = QHBoxLayout()
+            preferences_layout.setContentsMargins(8, 0, 8, 0)
+            preferences_layout.addWidget(self.preferences_button)
+            sidebar_layout.addLayout(preferences_layout)
         shell_layout.addWidget(sidebar)
 
         content = QWidget(self)
@@ -127,6 +141,9 @@ class WalletNavigation(QWidget):
 
     def refresh(self):
         """Reflect optional tabs added or removed through the View menu."""
+        if self.preferences_button:
+            self.preferences_button.setText('' if self._compact else _('Preferences'))
+            self.preferences_button.setIcon(navigation_icon('settings', self.palette()))
         focused = self.button_group.checkedId() if any(
             button.hasFocus() for button in self.button_group.buttons()) else -1
         for button in self.button_group.buttons():

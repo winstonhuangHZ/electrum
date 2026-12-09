@@ -8,7 +8,7 @@ import urllib.parse
 
 from PyQt6.QtCore import pyqtSignal, QPoint, Qt
 from PyQt6.QtWidgets import (QLabel, QVBoxLayout, QGridLayout, QHBoxLayout,
-                             QWidget, QToolTip, QPushButton, QApplication, QSlider)
+                             QWidget, QToolTip, QPushButton, QApplication, QSlider, QFrame, QLayout, QScrollArea)
 
 from electrum.i18n import _
 from electrum.logging import Logger
@@ -90,8 +90,8 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
                + _("Integers weights can also be used in conjunction with '!', "
                    "e.g. set one amount to '2!' and another to '3!' to split your coins 40-60."))
         self.payto_label = HelpLabel(_('Pay to'), msg)
-        grid.addWidget(self.payto_label, 0, 0, Qt.AlignmentFlag.AlignLeft)
-        grid.addWidget(self.payto_e, 0, 1, 1, 4)
+        grid.addWidget(self.payto_label, 0, 0, 1, 4, Qt.AlignmentFlag.AlignLeft)
+        grid.addWidget(self.payto_e, 1, 0, 1, 4)
 
         #completer = QCompleter()
         #completer.setCaseSensitivity(False)
@@ -102,17 +102,17 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
               + _(
             'The description is not sent to the recipient of the funds. It is stored in your wallet file, and displayed in the \'History\' tab.')
         description_label = HelpLabel(_('Description'), msg)
-        grid.addWidget(description_label, 1, 0)
+        grid.addWidget(description_label, 2, 0, 1, 4)
         self.message_e = SizedFreezableLineEdit(width=600)
         self.message_e.setAccessibleName(_('Description'))
         description_label.setBuddy(self.message_e)
-        grid.addWidget(self.message_e, 1, 1, 1, 4)
+        grid.addWidget(self.message_e, 3, 0, 1, 4)
 
         msg = _('Comment for recipient')
         self.comment_label = HelpLabel(_('Comment'), msg)
-        grid.addWidget(self.comment_label, 2, 0)
+        grid.addWidget(self.comment_label, 4, 0, 1, 4)
         self.comment_e = SizedFreezableLineEdit(width=600)
-        grid.addWidget(self.comment_e, 2, 1, 1, 4)
+        grid.addWidget(self.comment_e, 5, 0, 1, 4)
         self.comment_label.hide()
         self.comment_e.hide()
 
@@ -121,7 +121,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
                + _('Note that if you have frozen some of your addresses, the available funds will be lower than your total balance.') + '\n\n'
                + _('Keyboard shortcut: type "!" to send all your coins.'))
         amount_label = HelpLabel(_('Amount'), msg)
-        grid.addWidget(amount_label, 3, 0)
+        grid.addWidget(amount_label, 6, 0, 1, 4)
         self.amount_e.setAccessibleName(_('Amount'))
         amount_label.setBuddy(self.amount_e)
 
@@ -144,12 +144,12 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         self.max_button.setEnabled(False)
         amount_widgets.addWidget(self.max_button)
         amount_widgets.addStretch(1)
-        grid.addLayout(amount_widgets, 3, 1, 1, -1)
+        grid.addLayout(amount_widgets, 7, 0, 1, 4)
 
         invoice_error_icon = read_QIcon("warning.png")
         self.invoice_error = IconLabel(reverse=True, hide_if_empty=True)
         self.invoice_error.setIcon(invoice_error_icon)
-        grid.addWidget(self.invoice_error, 3, 4, Qt.AlignmentFlag.AlignRight)
+        grid.addWidget(self.invoice_error, 7, 3, Qt.AlignmentFlag.AlignRight)
 
         self.paste_button = QPushButton(_('Paste'))
         self.paste_button.clicked.connect(self.do_paste)
@@ -158,7 +158,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         self.paste_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         self.spinner = Spinner()
-        grid.addWidget(self.spinner, 0, 1, 1, 4, Qt.AlignmentFlag.AlignRight)
+        grid.addWidget(self.spinner, 1, 0, 1, 4, Qt.AlignmentFlag.AlignRight)
 
         self.save_button = EnterButton(_("Save"), self.do_save_invoice)
         self.save_button.setEnabled(False)
@@ -172,7 +172,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         buttons.addStretch(1)
         buttons.addWidget(self.save_button)
         buttons.addWidget(self.send_button)
-        grid.addLayout(buttons, 6, 1, 1, 4)
+        grid.addLayout(buttons, 9, 0, 1, 4)
 
         self.amount_e.shortcut.connect(self.spend_max)
 
@@ -199,13 +199,22 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         hbox.addLayout(vbox0)
         hbox.addStretch(1)
 
-        vbox = QVBoxLayout(self)
+        page = QWidget(self)
+        vbox = QVBoxLayout(page)
+        vbox.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         vbox.addLayout(self.toolbar)
         vbox.addLayout(hbox)
         vbox.addStretch(1)
         vbox.addWidget(self.invoices_label)
         vbox.addWidget(self.invoice_list)
         vbox.setStretchFactor(self.invoice_list, 1000)
+        scroll = QScrollArea(self)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.addWidget(scroll)
         self.searchable_list = self.invoice_list
         self.invoice_list.update()  # after parented and put into a layout, can update without flickering
         run_hook('create_send_tab', grid)

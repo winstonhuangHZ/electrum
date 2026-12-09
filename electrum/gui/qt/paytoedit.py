@@ -26,7 +26,7 @@
 from functools import partial
 from typing import Optional, TYPE_CHECKING, Union
 
-from PyQt6.QtCore import Qt, QTimer, QSize, QModelIndex
+from PyQt6.QtCore import QEvent, Qt, QTimer, QSize, QModelIndex
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QFontMetrics, QFont, QContextMenuEvent, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QTextEdit, QWidget, QLineEdit, QStackedLayout, QCompleter
@@ -245,6 +245,13 @@ class PayToEdit(QWidget, Logger, GenericInputHandler, QtEventListener):
         self._multiline = b
         self._layout.setCurrentWidget(self.text_edit if b else self.line_edit)
         self.update_height()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and hasattr(self, '_layout'):
+            # The editor's maximum height is computed from its child; a theme
+            # or font change can alter that child's size hint after creation.
+            QTimer.singleShot(0, self.update_height)
 
     def update_height(self) -> None:
         h = self._layout.currentWidget().sizeHint().height()

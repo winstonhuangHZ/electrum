@@ -261,7 +261,8 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
             central_widget = QWidget()
         vbox = QVBoxLayout(central_widget)
         vbox.setContentsMargins(0, 0, 0, 0)
-        self.wallet_navigation = WalletNavigation(tabs, central_widget)
+        self.wallet_navigation = WalletNavigation(
+            tabs, central_widget, on_preferences=self.settings_dialog)
         vbox.addWidget(self.wallet_navigation)
         vbox.addWidget(coincontrol_sb)
 

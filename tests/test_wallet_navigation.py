@@ -19,10 +19,14 @@ class TestWalletNavigation(unittest.TestCase):
         self.tabs = QTabWidget()
         for name in ('Overview', 'History', 'Send', 'Receive'):
             self.tabs.addTab(QWidget(), name)
-        self.shell = WalletNavigation(self.tabs)
+        self.opened_preferences = False
+        self.shell = WalletNavigation(self.tabs, on_preferences=self.open_preferences)
         self.shell.resize(900, 600)
         self.shell.show()
         self.app.processEvents()
+
+    def open_preferences(self):
+        self.opened_preferences = True
 
     def tearDown(self):
         self.shell.close()
@@ -40,6 +44,11 @@ class TestWalletNavigation(unittest.TestCase):
         self.assertEqual(self.shell.title.text(), 'Send')
         self.assertEqual(self.shell.button_group.checkedId(), 1)
 
+    def test_preferences_action_does_not_change_page(self):
+        self.shell.preferences_button.click()
+        self.assertTrue(self.opened_preferences)
+        self.assertEqual(self.tabs.currentIndex(), 0)
+
     def test_compact_navigation_keeps_accessible_names(self):
         self.shell.resize(650, 500)
         self.app.processEvents()
@@ -47,6 +56,7 @@ class TestWalletNavigation(unittest.TestCase):
         button = self.shell.button_group.button(0)
         self.assertEqual(button.text(), '')
         self.assertEqual(button.accessibleName(), 'Overview')
+        self.assertEqual(self.shell.preferences_button.accessibleName(), 'Preferences')
         self.shell.resize(900, 600)
         self.app.processEvents()
         self.assertEqual(self.shell.button_group.button(0).text(), 'Overview')

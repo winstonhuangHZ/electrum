@@ -7,7 +7,7 @@ from typing import Optional, TYPE_CHECKING
 from PyQt6.QtGui import QFont, QCursor, QMouseEvent
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtWidgets import (QLabel, QVBoxLayout, QGridLayout, QTextEdit,
-                             QHBoxLayout, QPushButton, QWidget, QSizePolicy, QFrame)
+                             QHBoxLayout, QPushButton, QWidget, QSizePolicy, QFrame, QLayout, QScrollArea)
 
 from electrum.i18n import _
 from electrum.util import InvoiceError, ChoiceItem
@@ -51,19 +51,19 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         self.receive_message_e = SizedFreezableLineEdit(width=400)
         description_label = QLabel(_('Description'))
         description_label.setBuddy(self.receive_message_e)
-        grid.addWidget(description_label, 0, 0)
-        grid.addWidget(self.receive_message_e, 0, 1, 1, 4)
+        grid.addWidget(description_label, 0, 0, 1, 4)
+        grid.addWidget(self.receive_message_e, 1, 0, 1, 4)
 
         self.receive_amount_e = BTCAmountEdit(self.window.get_decimal_point)
         amount_label = QLabel(_('Requested amount'))
         amount_label.setBuddy(self.receive_amount_e)
-        grid.addWidget(amount_label, 1, 0)
-        grid.addWidget(self.receive_amount_e, 1, 1)
+        grid.addWidget(amount_label, 2, 0, 1, 4)
+        grid.addWidget(self.receive_amount_e, 3, 0)
 
         self.fiat_receive_e = AmountEdit(self.fx.get_currency if self.fx else '')
         if not self.fx or not self.fx.is_enabled():
             self.fiat_receive_e.setVisible(False)
-        grid.addWidget(self.fiat_receive_e, 1, 2, Qt.AlignmentFlag.AlignLeft)
+        grid.addWidget(self.fiat_receive_e, 3, 1, Qt.AlignmentFlag.AlignLeft)
 
         self.window.connect_fields(self.receive_amount_e, self.fiat_receive_e)
 
@@ -71,8 +71,8 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         self.expiry_button.clicked.connect(self.expiry_dialog)
         expiry_label = QLabel(_('Expiry'))
         expiry_label.setBuddy(self.expiry_button)
-        grid.addWidget(expiry_label, 2, 0)
-        grid.addWidget(self.expiry_button, 2, 1)
+        grid.addWidget(expiry_label, 4, 0, 1, 4)
+        grid.addWidget(self.expiry_button, 5, 0)
 
         self.clear_invoice_button = QPushButton(_('Clear'))
         self.clear_invoice_button.clicked.connect(self.do_clear)
@@ -90,7 +90,7 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         buttons.addStretch(1)
         buttons.addWidget(self.create_onchain_invoice_button)
         buttons.addWidget(self.create_lightning_invoice_button)
-        grid.addLayout(buttons, 4, 1, 1, -1)
+        grid.addLayout(buttons, 6, 0, 1, 4)
 
         self.receive_e = QTextEdit()
         self.receive_e.setFont(QFont(MONOSPACE_FONT))
@@ -175,9 +175,12 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         hbox.addLayout(vbox_g)
         hbox.addStretch()
         hbox.addWidget(self.receive_widget, 1)
-
+        # Keep the whole page scrollable when the window is too short for
+        # both the request form and its list.
         self.searchable_list = self.request_list
-        vbox = QVBoxLayout(self)
+        page = QWidget(self)
+        vbox = QVBoxLayout(page)
+        vbox.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         vbox.addLayout(self.toolbar)
         vbox.addLayout(hbox)
         vbox.addStretch()
@@ -185,6 +188,13 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         vbox.addWidget(self.request_list)
         vbox.setStretchFactor(hbox, 40)
         vbox.setStretchFactor(self.request_list, 60)
+        scroll = QScrollArea(self)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.addWidget(scroll)
         self.request_list.update()  # after parented and put into a layout, can update without flickering
         self.update_expiry_text()
 
