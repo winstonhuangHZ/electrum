@@ -1,163 +1,76 @@
-# Electrum - Lightweight Bitcoin client
+# Electrum · Desktop UI experiment
 
-```
-Licence: MIT Licence
-Author: Thomas Voegtlin
-Language: Python (>= 3.11)
-Homepage: https://electrum.org/
-```
+这是基于 [Electrum](https://github.com/spesmilo/electrum) 的个人桌面界面实验分支，目标是让 Qt 钱包在 macOS 上更易读、更一致，同时保留上游钱包功能。它不是 Electrum 官方发行版，也没有获得上游项目的背书。
 
-[![Build Status](https://github.com/spesmilo/electrum/actions/workflows/builds.yml/badge.svg?branch=master)](https://github.com/spesmilo/electrum/actions/workflows/builds.yml)
-[![Test coverage statistics](https://coveralls.io/repos/github/spesmilo/electrum/badge.svg?branch=master)](https://coveralls.io/github/spesmilo/electrum?branch=master)
-[![Help translate Electrum online](https://d322cqt584bo4o.cloudfront.net/electrum/localized.svg)](https://crowdin.com/project/electrum)
+> **状态：实验性预览，不建议用于真实资金。** 钱包加载、恢复、硬件钱包以及联网交易的完整流程尚未全部验证。请勿把成功构建或界面测试理解为安全审计结论。
 
+上游 Electrum 的原始说明保留在 [README.upstream.md](README.upstream.md)；其中的下载和贡献指南针对上游项目。本分支的详细进度及限制见 [UI_MODERNIZATION_STATUS.md](UI_MODERNIZATION_STATUS.md)。
 
-## Getting started
+## 本分支包含什么
 
-_(If you've come here looking to simply run Electrum,
-[you may download it here](https://electrum.org/#download).)_
+- 重新组织的侧边导航，以及使用现有钱包状态和交易历史模型的 Overview。
+- 调整后的发送、接收、设置和钱包创建向导布局；交易确认界面会在交易估算不可用时清除旧手续费信息。
+- 中性色的浅色／深色界面，深色模式使用暖金强调；macOS 的手动深色选项使用原生外观。部分既有控件和高级弹窗仍需逐项验证实时主题切换。
+- 更新的线性操作与状态图标；Coins 图标采用 [Lucide](https://lucide.dev/icons/coins) 设计，其 ISC 许可随源码和安装包提供。
 
-Electrum itself is pure Python, and so are most of the required dependencies,
-but not everything. The following sections describe how to run from source, but here
-is a TL;DR:
+改动主要集中在 `electrum/gui/qt/`，另包含 macOS 打包配置和测试。当前分支没有改动上游的密码学、密钥管理、钱包核心或交易签名模块；但发送和确认界面参与展示和操作交易，仍必须单独验证。
 
-```
-$ sudo apt-get install libsecp256k1-dev
-$ ELECTRUM_ECC_DONT_COMPILE=1 python3 -m pip install --user ".[gui,crypto]"
-```
+## 当前验证范围
 
-### Not pure-python dependencies
+- 使用隔离的数据目录和离线测试网钱包，实际检查过主要页面、浅色和深色外观、窄窗口、收款请求，以及地址和金额输入。
+- 界面回归测试覆盖导航、总览、状态图标、主题和部分交易确认显示；上游的交易构造及离线签名测试各运行过一个测试用例。
+- **尚未完成：**使用此打包版本完成联网测试网转账和广播、完整钱包恢复、硬件钱包及全部高级流程验证。Apple Silicon 安装包未在对应硬件上运行验证。
+- 本分支的 macOS 构建使用 Qt 6.12.1，最低目标为 macOS 14；旧 Qt 版本的 macOS 无障碍桥接问题及兼容性权衡见进度文档。
 
-#### Qt GUI
+## 预览构建
 
-If you want to use the Qt interface, install the Qt dependencies:
-```
-$ sudo apt-get install python3-pyqt6
-```
+[Personal macOS build](https://github.com/winstonhuangHZ/electrum/actions/workflows/personal-macos.yml) 在分支推送后构建 Intel 和 Apple Silicon 的 DMG，并在对应 Actions 运行页面提供产物。产物是**未签名、未公证的实验构建**，不是上游 Electrum 签名发行版；Actions 产物保留 14 天。下载时请核对运行记录中的提交 SHA，避免把旧包当成当前代码。
 
-#### QR code scanning
+上次确认成功的构建是 [`343d81cd4`](https://github.com/winstonhuangHZ/electrum/actions/runs/48290426846)：两个 DMG 的镜像校验通过，Intel 包的命令行启动检查通过。此记录不代表之后的提交也已构建成功。
 
-QR code recognition uses QtMultimedia and [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp/):
-```
-$ sudo apt-get install python3-pyqt6.qtmultimedia libzxing3  # (or libzxing4)
-```
+## 从源码进行隔离测试
 
-#### libsecp256k1
+先按上游 [macOS 开发指南](contrib/osx/README_macos.md) 安装依赖；该文档的克隆地址指向上游，使用本分支时请改为：
 
-For elliptic curve operations,
-[libsecp256k1](https://github.com/bitcoin-core/secp256k1)
-is a required dependency.
-
-If you "pip install" Electrum, by default libsecp will get compiled locally,
-as part of the `electrum-ecc` dependency. This can be opted-out of,
-by setting the `ELECTRUM_ECC_DONT_COMPILE=1` environment variable.
-For the compilation to work, besides a C compiler, you need at least:
-```
-$ sudo apt-get install automake libtool
-```
-If you opt out of the compilation, you need to provide libsecp in another way, e.g.:
-```
-$ sudo apt-get install libsecp256k1-dev
+```sh
+git clone --branch personal/ui-modernization https://github.com/winstonhuangHZ/electrum.git
+cd electrum
+git submodule update --init
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -e '.[gui,crypto]'
 ```
 
-#### cryptography
+使用独立的临时数据目录、测试网和离线模式启动 GUI：
 
-Due to the need for fast symmetric ciphers,
-[cryptography](https://github.com/pyca/cryptography) is required.
-Install from your package manager (or from pip):
-```
-$ sudo apt-get install python3-cryptography
+```sh
+test_data="$(mktemp -d "${TMPDIR:-/tmp}/electrum-ui.XXXXXX")"
+./run_electrum --testnet --offline -D "$test_data" gui
 ```
 
-#### hardware-wallet support
+`test_data` 是临时目录；如需重复使用测试钱包，应记录并妥善保存该目录。请勿在该测试环境导入真实钱包文件、助记词或私钥。
 
-If you would like hardware wallet support,
-[see this](https://github.com/spesmilo/electrum-docs/blob/master/hardware-linux.rst).
+运行本分支的相关界面回归测试：
 
-
-### Running from tar.gz
-
-If you downloaded the official package (tar.gz), you can run
-Electrum from its root directory without installing it on your
-system; all the pure python dependencies are included in the 'packages'
-directory. To run Electrum from its root directory, just do:
-```
-$ ./run_electrum
+```sh
+python3 -m unittest \
+  tests.test_macos_appearance tests.test_payto_theme tests.test_modern_icons \
+  tests.test_wallet_navigation tests.test_wallet_overview tests.test_tx_editor_ui
 ```
 
-You can also install Electrum on your system, by running this command:
-```
-$ sudo apt-get install python3-setuptools python3-pip
-$ python3 -m pip install --user .
-```
+这些测试需要已安装的 Qt 和 Electrum 依赖，不等同于完整测试套件或真实交易验收。完整的上游测试及平台构建说明见 [README.upstream.md](README.upstream.md)。
 
-This will download and install the Python dependencies used by
-Electrum instead of using the 'packages' directory.
-It will also place an executable named `electrum` in `~/.local/bin`,
-so make sure that is on your `PATH` variable.
+## 审查改动
 
+本分支的初始上游基线是 `ae0f4fc1721a251b887abd0915628c24e371afd6`。在本地查看从该基线到当前 HEAD 的完整改动：
 
-### Development version (git clone)
-
-_(For OS-specific instructions, see [here for Windows](contrib/build-wine/README_windows.md),
-and [for macOS](contrib/osx/README_macos.md))_
-
-Check out the code from GitHub:
-```
-$ git clone https://github.com/spesmilo/electrum.git
-$ cd electrum
-$ git submodule update --init
+```sh
+git diff --stat ae0f4fc1721a251b887abd0915628c24e371afd6 HEAD
+git diff ae0f4fc1721a251b887abd0915628c24e371afd6 HEAD
 ```
 
-Run install (this should install dependencies):
-```
-$ python3 -m pip install --user -e .
-```
+如需可应用的完整补丁（包括二进制参考图），使用 `git diff --binary <baseline> HEAD`。GitHub 上也可[比较基线与个人分支](https://github.com/winstonhuangHZ/electrum/compare/ae0f4fc1721a251b887abd0915628c24e371afd6...personal/ui-modernization)；分支继续更新时，该比较页面会随之变化。
 
-Create translations (optional):
-```
-$ sudo apt-get install gettext
-$ ./contrib/locale/build_locale.sh electrum/locale/locale electrum/locale/locale
-```
+## 许可与致谢
 
-Finally, to start Electrum:
-```
-$ ./run_electrum
-```
-
-### Run tests
-
-Run unit tests with `pytest`:
-```
-$ pytest tests -v
-```
-(can be parallelized with `-n auto` option, using [`pytest-xdist`](https://github.com/pytest-dev/pytest-xdist) plugin)
-
-To run a single file, specify it directly like this:
-```
-$ pytest tests/test_bitcoin.py -v
-```
-
-## Creating Binaries
-
-- [Linux (tarball)](contrib/build-linux/sdist/README.md)
-- [Linux (AppImage)](contrib/build-linux/appimage/README.md)
-- [macOS](contrib/osx/README.md)
-- [Windows](contrib/build-wine/README.md)
-- [Android](contrib/android/Readme.md)
-
-
-## Contributing
-
-Any help testing the software, reporting or fixing bugs, reviewing pull requests
-and recent changes, writing tests, or helping with outstanding issues is very welcome.
-Implementing new features, or improving/refactoring the codebase, is of course
-also welcome, but to avoid wasted effort, especially for larger changes,
-we encourage discussing these on the issue tracker or IRC first.
-
-Besides [GitHub](https://github.com/spesmilo/electrum),
-most communication about Electrum development happens on IRC, in the
-`#electrum` channel on Libera Chat. The easiest way to participate on IRC is
-with the web client, [web.libera.chat](https://web.libera.chat/#electrum).
-
-Please improve translations on [Crowdin](https://crowdin.com/project/electrum).
+Electrum 上游项目采用 [MIT 许可](LICENCE)，原作者与贡献者见 [AUTHORS](AUTHORS)。Lucide Coins 图标的许可见 [lucide-isc-license.txt](electrum/gui/icons/lucide-isc-license.txt)。
