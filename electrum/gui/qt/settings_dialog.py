@@ -353,7 +353,6 @@ class SettingsDialog(QDialog, QtEventListener):
         gui_widgets = []
         gui_widgets.append((lang_label, lang_combo))
         gui_widgets.append((colortheme_label, colortheme_combo))
-        gui_widgets.append((block_ex_label, block_ex_hbox_w))
         units_widgets = []
         units_widgets.append((unit_label, unit_combo))
         units_widgets.append((nz_label, nz))
@@ -365,24 +364,33 @@ class SettingsDialog(QDialog, QtEventListener):
         fiat_widgets.append((QLabel(_('Fiat currency')), ccy_combo))
         fiat_widgets.append((QLabel(_('Source')), ex_combo))
         fiat_widgets.append((self.history_rates_cb, None))
-        misc_widgets = []
-        misc_widgets.append((updatecheck_cb, None))
-        misc_widgets.append((filelogging_cb, None))
-        misc_widgets.append((screenshot_protection_cb, None))
-        misc_widgets.append((alias_label, self.alias_e))
-        misc_widgets.append((qr_label, qr_combo))
+        general_widgets = [
+            (block_ex_label, block_ex_hbox_w),
+            (qr_label, qr_combo),
+            (updatecheck_cb, None),
+        ]
+        advanced_widgets = [
+            (filelogging_cb, None),
+            (screenshot_protection_cb, None),
+            (alias_label, self.alias_e),
+        ]
 
         tabs_info = [
+            (general_widgets, _('General')),
             (gui_widgets, _('Appearance')),
             (units_widgets, _('Units')),
             (fiat_widgets, _('Fiat')),
             (lightning_widgets, _('Lightning')),
-            (misc_widgets, _('Misc')),
+            (advanced_widgets, _('Advanced')),
         ]
         for widgets, name in tabs_info:
             tab = QWidget()
             tab_vbox = QVBoxLayout(tab)
+            tab_vbox.setContentsMargins(18, 16, 18, 12)
             grid = QGridLayout()
+            grid.setHorizontalSpacing(16)
+            grid.setVerticalSpacing(12)
+            grid.setColumnStretch(1, 1)
             for a,b in widgets:
                 i = grid.rowCount()
                 if b:

@@ -45,9 +45,17 @@ class TestWalletOverview(unittest.TestCase):
     def test_history_summary_changes_with_model(self):
         self.assertEqual(self.overview.history_summary.text(), 'No transactions to show.')
         self.model.appendRow([QStandardItem('transaction')])
-        self.assertEqual(self.overview.history_summary.text(), 'View transactions in History.')
+        self.assertFalse(self.overview.history_preview.isHidden())
+        self.assertTrue(self.overview.history_summary.isHidden())
         self.model.removeRow(0)
         self.assertEqual(self.overview.history_summary.text(), 'No transactions to show.')
+
+    def test_opening_history_item_selects_existing_row(self):
+        self.model.appendRow([QStandardItem('transaction')])
+        index = self.model.index(0, 0)
+        self.overview._open_history_item(index)
+        self.assertTrue(self.window.history_opened)
+        self.assertEqual(self.history.currentIndex(), index)
 
     def test_missing_balance_is_not_zero(self):
         self.overview.update_status('', 'Offline')

@@ -2,10 +2,12 @@
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QAbstractItemView, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton,
+    QTreeView, QVBoxLayout, QWidget,
 )
 
 from electrum.i18n import _
+from .history_list import HistoryColumns
 
 
 class Overview(QWidget):
@@ -57,23 +59,45 @@ class Overview(QWidget):
         heading.addWidget(history_button)
         layout.addLayout(heading)
 
+        self.history_model = history_list.model()
+        self.history_preview = QTreeView(self)
+        self.history_preview.setModel(self.history_model)
+        self.history_preview.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.history_preview.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.history_preview.setRootIsDecorated(False)
+        self.history_preview.setMaximumHeight(220)
+        self.history_preview.header().setStretchLastSection(False)
+        for column in HistoryColumns:
+            self.history_preview.setColumnHidden(column, column not in (
+                HistoryColumns.STATUS, HistoryColumns.DESCRIPTION, HistoryColumns.AMOUNT))
+        self.history_preview.header().setSectionResizeMode(HistoryColumns.DESCRIPTION, QHeaderView.ResizeMode.Stretch)
+        self.history_preview.header().setSectionResizeMode(HistoryColumns.STATUS, QHeaderView.ResizeMode.ResizeToContents)
+        self.history_preview.header().setSectionResizeMode(HistoryColumns.AMOUNT, QHeaderView.ResizeMode.ResizeToContents)
+        self.history_preview.doubleClicked.connect(self._open_history_item)
+        layout.addWidget(self.history_preview)
+
         self.history_summary = QLabel(self)
         self.history_summary.setWordWrap(True)
         layout.addWidget(self.history_summary)
         layout.addStretch(1)
 
-        self.history_model = history_list.model()
         self.history_model.modelReset.connect(self._update_history_state)
         self.history_model.rowsInserted.connect(self._update_history_state)
         self.history_model.rowsRemoved.connect(self._update_history_state)
         self.history_model.layoutChanged.connect(self._update_history_state)
         self._update_history_state()
 
+    def _open_history_item(self, index):
+        self.window.show_history_tab()
+        self.history_list.setCurrentIndex(index)
+        self.history_list.scrollTo(index)
+        self.history_list.setFocus()
+
     def _update_history_state(self, *args):
-        if self.history_model.rowCount() > 0:
-            self.history_summary.setText(_('View transactions in History.'))
-        else:
-            self.history_summary.setText(_('No transactions to show.'))
+        has_history = self.history_model.rowCount() > 0
+        self.history_preview.setVisible(has_history)
+        self.history_summary.setVisible(not has_history)
+        self.history_summary.setText(_('No transactions to show.'))
 
     def update_status(self, balance, network):
         # Reuse the same synchronized balance the status bar would show.

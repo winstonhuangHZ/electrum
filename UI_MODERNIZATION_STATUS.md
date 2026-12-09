@@ -2,8 +2,9 @@
 
 This branch is an experimental desktop UI redesign. It is not ready for use with real funds.
 Navigation, overview, send, receive and the wallet creation shell have been reworked.
-Settings, transaction confirmation, error states and the remaining advanced workflows
-still need a full redesign and validation.
+Settings have been regrouped and stale transaction-fee displays cleared. Transaction
+confirmation, error states and the remaining advanced workflows still need further design
+and validation.
 
 Testing so far has used an isolated offline testnet wallet. The main window responds to
 palette changes, but Electrum's existing per-widget semantic colors and dialogs have not
