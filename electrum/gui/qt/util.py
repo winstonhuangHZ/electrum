@@ -1028,7 +1028,7 @@ class OverlayControlMixin(GenericInputHandler):
             self.input_paste_from_clipboard,
             setText=setText,
         )
-        self.addButton(read_QIcon("copy.png"), input_paste_from_clipboard, _("Paste from clipboard"))
+        self.addButton(read_QIcon("paste.png"), input_paste_from_clipboard, _("Paste from clipboard"))
 
     def add_qr_show_button(self, *, config: 'SimpleConfig', title: Optional[str] = None):
         if title is None:

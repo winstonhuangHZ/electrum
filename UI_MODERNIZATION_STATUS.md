@@ -6,8 +6,8 @@ Settings have been regrouped and stale transaction-fee displays cleared. Transac
 confirmation, error states and the remaining advanced workflows still need further design
 and validation.
 
-Common action and payment-status icons now use palette-aware vector artwork. Some
-specialized transaction, network, plugin and wizard icons still use upstream assets.
+Common action, transaction-confirmation and payment-status icons now use palette-aware
+vector artwork. Some specialized network, plugin and wizard icons still use upstream assets.
 
 Testing so far has used an isolated offline testnet wallet. The main window responds to
 palette changes, but Electrum's existing per-widget semantic colors and dialogs have not

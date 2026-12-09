@@ -50,3 +50,10 @@ class TestModernIcons(unittest.TestCase):
         for index, image in enumerate(images):
             for other in images[index + 1:]:
                 self.assertNotEqual(image, other)
+
+    def test_confirmation_progress_icons_are_distinct(self):
+        images = [self.render_icon(modern_icon(f'clock{i}.png'), '#202020')
+                  for i in range(1, 6)]
+        for index, image in enumerate(images):
+            for other in images[index + 1:]:
+                self.assertNotEqual(image, other)

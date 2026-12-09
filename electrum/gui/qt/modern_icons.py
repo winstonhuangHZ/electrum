@@ -30,6 +30,17 @@ _PATHS = {
     'lightning_off': '<path d="M13 3 6 13h5l-1 8 8-11h-5zM3 3l18 18"/>',
     'update': '<path d="M20 7v5h-5M4 17v-5h5M5.5 9A7 7 0 0 1 18 7l2 5M4 12l2 5a7 7 0 0 0 12.5-2"/>',
     'chevron': '<path d="m9 5 7 7-7 7"/>',
+    'offline_tx': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M4 4l16 16"/>',
+    'clock1': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2M12 3v2"/>',
+    'clock2': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2M12 3v2M21 12h-2"/>',
+    'clock3': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2M12 3v2M21 12h-2M12 21v-2"/>',
+    'clock4': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2M12 3v2M21 12h-2M12 21v-2M3 12h2"/>',
+    'clock5': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2M12 3v2M21 12h-2M12 21v-2M3 12h2M18.4 5.6l-1.4 1.4"/>',
+    'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-4 4-4 14 0 18M12 3c4 4 4 14 0 18"/>',
+    'screen': '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/><rect x="12" y="10" width="6" height="5" rx="1"/>',
+    'bookmark': '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    'bookmark_add': '<path d="M6 3h12v18l-6-4-6 4zM9 9h6m-3-3v6"/>',
+    'bookmark_remove': '<path d="M6 3h12v18l-6-4-6 4zM9 9h6"/>',
 }
 
 _NAMES = {
@@ -42,6 +53,10 @@ _NAMES = {
     'confirmed': 'confirmed',
     'lightning': 'lightning', 'lightning_disconnected': 'lightning_off',
     'update': 'update', 'chevron-right': 'chevron',
+    'offline_tx': 'offline_tx', 'clock1': 'clock1', 'clock2': 'clock2',
+    'clock3': 'clock3', 'clock4': 'clock4', 'clock5': 'clock5',
+    'globe': 'globe', 'picture_in_picture': 'screen', 'bookmark': 'bookmark',
+    'bookmark_add': 'bookmark_add', 'bookmark_remove': 'bookmark_remove',
 }
 
 
