@@ -1,8 +1,9 @@
 # Personal desktop UI work in progress
 
 This branch is an experimental desktop UI redesign. It is not ready for use with real funds.
-The navigation and overview are in progress; the existing send, receive, settings,
-wallet creation and transaction confirmation interfaces have not yet been fully redesigned.
+Navigation, overview, send, receive and the wallet creation shell have been reworked.
+Settings, transaction confirmation, error states and the remaining advanced workflows
+still need a full redesign and validation.
 
 Testing so far has used an isolated offline testnet wallet. The main window responds to
 palette changes, but Electrum's existing per-widget semantic colors and dialogs have not

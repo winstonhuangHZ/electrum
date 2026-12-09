@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Optional
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, pyqtSlot, QSize, QMetaObject
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (QDialog, QPushButton, QWidget, QLabel, QVBoxLayout, QScrollArea,
-                             QHBoxLayout, QLayout)
+                             QHBoxLayout, QLayout, QFrame)
 
 from electrum.i18n import _
 from electrum.logging import get_logger
@@ -40,6 +40,10 @@ class QEAbstractWizard(QDialog, MessageBoxMixin):
 
         self.title = QLabel()
         self.title.setTextFormat(Qt.TextFormat.RichText)
+        title_font = self.title.font()
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.25)
+        self.title.setFont(title_font)
+        self.title.setWordWrap(True)
         self.window_title = ''
         self.finish_label = _('Finish')
 
@@ -84,8 +88,16 @@ class QEAbstractWizard(QDialog, MessageBoxMixin):
         self.error.setLayout(error_layout)
 
         outer_vbox = QVBoxLayout(self)
+        outer_vbox.setContentsMargins(22, 20, 22, 16)
+        outer_vbox.setSpacing(16)
         inner_vbox = QVBoxLayout()
-        inner_vbox.addWidget(self.title)
+        inner_vbox.setContentsMargins(0, 0, 0, 0)
+        inner_vbox.setSpacing(16)
+        heading = QHBoxLayout()
+        heading.setSpacing(12)
+        heading.addWidget(self.logo, 0, Qt.AlignmentFlag.AlignTop)
+        heading.addWidget(self.title, 1, Qt.AlignmentFlag.AlignVCenter)
+        inner_vbox.addLayout(heading)
         inner_vbox.addWidget(self.main_widget)
         inner_vbox.addWidget(self.please_wait)
         inner_vbox.addWidget(self.error)
@@ -93,19 +105,12 @@ class QEAbstractWizard(QDialog, MessageBoxMixin):
         scroll_widget = QWidget()
         scroll_widget.setLayout(inner_vbox)
         scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         scroll.setWidget(scroll_widget)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidgetResizable(True)
-        icon_vbox = QVBoxLayout()
-        icon_vbox.addWidget(self.logo)
-        icon_vbox.addStretch(1)
-        hbox = QHBoxLayout()
-        hbox.addLayout(icon_vbox)
-        hbox.addSpacing(5)
-        hbox.addWidget(scroll)
-        hbox.setStretchFactor(scroll, 1)
-        outer_vbox.addLayout(hbox)
+        outer_vbox.addWidget(scroll, 1)
         outer_vbox.addLayout(Buttons(self.back_button, self.next_button))
 
         self.setTabOrder(self.back_button, self.next_button)
@@ -170,7 +175,7 @@ class QEAbstractWizard(QDialog, MessageBoxMixin):
     def set_icon(self, filename):
         prior_filename, self.icon_filename = self.icon_filename, filename
         self.logo.setPixmap(QPixmap(icon_path(filename))
-                            .scaledToWidth(60, mode=Qt.TransformationMode.SmoothTransformation))
+                            .scaledToWidth(32, mode=Qt.TransformationMode.SmoothTransformation))
         return prior_filename
 
     def set_default_focus(self):
