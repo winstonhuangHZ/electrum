@@ -74,3 +74,14 @@ git diff ae0f4fc1721a251b887abd0915628c24e371afd6 HEAD
 ## 许可与致谢
 
 Electrum 上游项目采用 [MIT 许可](LICENCE)，原作者与贡献者见 [AUTHORS](AUTHORS)。Lucide Coins 图标的许可见 [lucide-isc-license.txt](electrum/gui/icons/lucide-isc-license.txt)。
+
+
+## 支持项目
+
+如果这个非官方界面实验对您有帮助，欢迎自愿支持我的工作；这笔打赏不代表支持 Electrum 上游项目。
+
+![Bitcoin 打赏二维码](assets/bitcoin-support.png)
+
+Bitcoin 地址：`bc1qefmn3yq5gyyjq38yxhln34adcv46wmsx4ervvs`
+
+[使用 Bitcoin 钱包打赏](bitcoin:bc1qefmn3yq5gyyjq38yxhln34adcv46wmsx4ervvs)
