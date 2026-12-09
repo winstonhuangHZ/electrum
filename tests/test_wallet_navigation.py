@@ -4,7 +4,6 @@ import unittest
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QPalette
 from PyQt6.QtWidgets import QApplication, QTabWidget, QWidget
 
@@ -31,25 +30,26 @@ class TestWalletNavigation(unittest.TestCase):
         self.app.processEvents()
 
     def test_selection_and_optional_tab_removal(self):
-        self.shell.navigation.setCurrentRow(2)
+        # Accessibility actions can toggle a checkable button without clicking it.
+        self.shell.button_group.button(2).setChecked(True)
         self.assertEqual(self.tabs.currentIndex(), 2)
         self.assertEqual(self.shell.title.text(), 'Send')
         self.tabs.removeTab(1)
         self.shell.refresh()
         self.assertEqual(self.tabs.currentWidget(), self.tabs.widget(1))
         self.assertEqual(self.shell.title.text(), 'Send')
-        self.assertEqual(self.shell.navigation.currentRow(), 1)
+        self.assertEqual(self.shell.button_group.checkedId(), 1)
 
     def test_compact_navigation_keeps_accessible_names(self):
         self.shell.resize(650, 500)
         self.app.processEvents()
         self.assertEqual(self.shell.sidebar.width(), 64)
-        item = self.shell.navigation.item(0)
-        self.assertEqual(item.text(), '')
-        self.assertEqual(item.data(Qt.ItemDataRole.AccessibleTextRole), 'Overview')
+        button = self.shell.button_group.button(0)
+        self.assertEqual(button.text(), '')
+        self.assertEqual(button.accessibleName(), 'Overview')
         self.shell.resize(900, 600)
         self.app.processEvents()
-        self.assertEqual(self.shell.navigation.item(0).text(), 'Overview')
+        self.assertEqual(self.shell.button_group.button(0).text(), 'Overview')
 
     def test_palette_changes_repolish_shell(self):
         original = self.app.palette()

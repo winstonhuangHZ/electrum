@@ -49,11 +49,15 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         grid.setColumnStretch(3, 1)
 
         self.receive_message_e = SizedFreezableLineEdit(width=400)
-        grid.addWidget(QLabel(_('Description')), 0, 0)
+        description_label = QLabel(_('Description'))
+        description_label.setBuddy(self.receive_message_e)
+        grid.addWidget(description_label, 0, 0)
         grid.addWidget(self.receive_message_e, 0, 1, 1, 4)
 
         self.receive_amount_e = BTCAmountEdit(self.window.get_decimal_point)
-        grid.addWidget(QLabel(_('Requested amount')), 1, 0)
+        amount_label = QLabel(_('Requested amount'))
+        amount_label.setBuddy(self.receive_amount_e)
+        grid.addWidget(amount_label, 1, 0)
         grid.addWidget(self.receive_amount_e, 1, 1)
 
         self.fiat_receive_e = AmountEdit(self.fx.get_currency if self.fx else '')
@@ -65,7 +69,9 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
 
         self.expiry_button = QPushButton('')
         self.expiry_button.clicked.connect(self.expiry_dialog)
-        grid.addWidget(QLabel(_('Expiry')), 2, 0)
+        expiry_label = QLabel(_('Expiry'))
+        expiry_label.setBuddy(self.expiry_button)
+        grid.addWidget(expiry_label, 2, 0)
         grid.addWidget(self.expiry_button, 2, 1)
 
         self.clear_invoice_button = QPushButton(_('Clear'))

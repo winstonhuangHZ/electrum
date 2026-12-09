@@ -41,7 +41,7 @@ import inspect
 from PyQt6.QtGui import QPixmap, QKeySequence, QIcon, QCursor, QFont, QFontMetrics, QAction, QShortcut
 from PyQt6.QtCore import Qt, QEvent, QRect, QStringListModel, QSize, pyqtSignal, QTimer
 from PyQt6.QtWidgets import (QMessageBox, QTabWidget, QMenuBar, QFileDialog, QCheckBox, QLabel,
-                             QVBoxLayout, QGridLayout, QLineEdit, QHBoxLayout, QPushButton, QTextEdit,
+                             QVBoxLayout, QGridLayout, QLineEdit, QHBoxLayout, QPushButton, QScrollArea, QTextEdit,
                              QMainWindow, QInputDialog, QWidget, QSizePolicy, QStatusBar, QToolTip,
                              QMenu, QToolButton, QDialog)
 
@@ -221,8 +221,16 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         self.notes_tab = self.create_notes_tab()
         self.contacts_tab = self.create_contacts_tab()
         self.channels_tab = self.create_channels_tab()
-        self.overview_tab = Overview(self)
         self.history_tab = self.create_history_tab()
+        self.overview_tab = Overview(self, self.history_list)
+        for tab, icon_name in (
+            (self.overview_tab, 'overview'), (self.history_tab, 'history'),
+            (self.send_tab, 'send'), (self.receive_tab, 'receive'),
+            (self.addresses_tab, 'addresses'), (self.channels_tab, 'channels'),
+            (self.utxo_tab, 'coins'), (self.contacts_tab, 'contacts'),
+            (self.console_tab, 'console'), (self.notes_tab, 'notes'),
+        ):
+            tab.setProperty('navigationIcon', icon_name)
         tabs.addTab(self.overview_tab, read_QIcon("electrum.png"), _('Overview'))
         tabs.addTab(self.history_tab, read_QIcon("tab_history.png"), _('History'))
         tabs.addTab(self.send_tab, read_QIcon("tab_send.png"), _('Send'))
@@ -244,7 +252,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
 
         tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        central_widget = QWidget()
+        central_widget = QScrollArea()
         vbox = QVBoxLayout(central_widget)
         vbox.setContentsMargins(0, 0, 0, 0)
         self.wallet_navigation = WalletNavigation(tabs, central_widget)
@@ -334,6 +342,11 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         # The window's status-bar patch is a stylesheet, whose palette roles
         # need to be resolved again when the system appearance changes.
         self.setStyleSheet(self.styleSheet())
+        if hasattr(self, 'gui_object'):
+            ColorScheme.update_from_widget(
+                self, force_dark=self.config.GUI_QT_COLOR_THEME == 'dark')
+            if hasattr(self, 'history_model') and not self._cleaned_up:
+                self.refresh_tabs()
         self._palette_refresh_pending = False
 
     def run_coroutine_dialog(self, coro, text):
@@ -1063,6 +1076,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
 
         network_text = ""
         balance_text = ""
+        balance_value = ""
 
         if self.tor_button:
             self.tor_button.setVisible(self.network and bool(self.network.is_proxy_tor))
@@ -1101,11 +1115,12 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
                     warning = self.wallet.is_low_reserve(),
                 )
                 balance = p_bal.total()
-                balance_text =  _("Balance") + ": %s "%(self.format_amount_and_units(balance))
+                balance_value = self.format_amount_and_units(balance) + " "
                 # append fiat balance and price
                 if self.fx.is_enabled():
-                    balance_text += self.fx.get_fiat_status_text(balance,
+                    balance_value += self.fx.get_fiat_status_text(balance,
                         self.base_unit(), self.get_decimal_point()) or ''
+                balance_text = _("Balance") + ": " + balance_value
                 if not self.network.proxy or not self.network.proxy.enabled:
                     icon = read_QIcon("status_connected%s.png"%fork_str)
                 else:
@@ -1123,7 +1138,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
             name_and_version = self.get_app_name_and_version_str()
             self.tray.setToolTip(f"{name_and_version} ({network_text})")
         self.balance_label.setText(balance_text or network_text)
-        self.overview_tab.update_status(balance_text, network_text)
+        self.overview_tab.update_status(balance_value, network_text)
         if self.status_button:
             self.status_button.setIcon(icon)
 

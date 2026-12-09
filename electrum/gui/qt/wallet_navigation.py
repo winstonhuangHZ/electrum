@@ -4,12 +4,14 @@ The wallet's QTabWidget remains the source of truth so existing shortcuts,
 plugins and optional tabs continue to use the same interface.
 """
 
-from PyQt6.QtCore import QEvent, QSignalBlocker, QSize, Qt, QTimer
+from PyQt6.QtCore import QEvent, QSize, Qt, QTimer
 from electrum.i18n import _
 
+from .navigation_icons import navigation_icon
+
 from PyQt6.QtWidgets import (
-    QAbstractItemView, QFrame, QHBoxLayout, QLabel, QListWidget,
-    QListWidgetItem, QSizePolicy, QVBoxLayout, QWidget,
+    QButtonGroup, QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy,
+    QToolButton, QVBoxLayout, QWidget,
 )
 
 
@@ -21,16 +23,25 @@ class WalletNavigation(QWidget):
         self.setObjectName('walletShell')
         self.setStyleSheet('''
             QFrame#walletSidebar { background: palette(window); border: 0; }
-            QListWidget#walletNavigation {
-                background: transparent; border: 0; outline: 0;
+            QScrollArea#walletNavigation { background: transparent; border: 0; }
+            QToolButton#navigationButton {
+                text-align: left; border: 1px solid transparent; border-radius: 6px;
+                padding: 8px 10px; background: transparent;
             }
-            QListWidget#walletNavigation::item {
-                padding: 9px 10px; margin: 2px 8px; border-radius: 6px;
-            }
-            QListWidget#walletNavigation::item:selected {
+            QToolButton#navigationButton:hover { background: palette(midlight); }
+            QToolButton#navigationButton:checked {
                 background: palette(highlight); color: palette(highlighted-text);
             }
+            QToolButton#navigationButton:focus { border-color: palette(highlight); }
             QLabel#walletPageTitle { padding: 0; }
+            QWidget#walletContent QLineEdit {
+                background: palette(base); color: palette(text);
+                border: 1px solid palette(mid); border-radius: 4px;
+                padding: 5px 7px; selection-background-color: palette(highlight);
+                selection-color: palette(highlighted-text);
+            }
+            QWidget#walletContent QLineEdit:focus { border-color: palette(highlight); }
+            QWidget#walletContent QTabWidget::pane { border: 0; }
         ''')
 
         shell_layout = QHBoxLayout(self)
@@ -51,16 +62,27 @@ class WalletNavigation(QWidget):
         brand.setContentsMargins(18, 0, 0, 0)
         sidebar_layout.addWidget(brand)
 
-        self.navigation = QListWidget(sidebar)
+        self.navigation = QScrollArea(sidebar)
         self.navigation.setObjectName('walletNavigation')
         self.navigation.setAccessibleName(_('Wallet navigation'))
-        self.navigation.setIconSize(QSize(20, 20))
-        self.navigation.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.navigation.setWidgetResizable(True)
         self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        navigation_content = QWidget()
+        navigation_content.setObjectName('navigationContent')
+        navigation_content.setStyleSheet('QWidget#navigationContent { background: transparent; }')
+        self.navigation_layout = QVBoxLayout(navigation_content)
+        self.navigation_layout.setContentsMargins(8, 0, 8, 0)
+        self.navigation_layout.setSpacing(4)
+        self.navigation_layout.addStretch(1)
+        self.navigation.setWidget(navigation_content)
+        self.button_group = QButtonGroup(self)
+        self.button_group.setExclusive(True)
+        self.button_group.idToggled.connect(self._navigation_toggled)
         sidebar_layout.addWidget(self.navigation, 1)
         shell_layout.addWidget(sidebar)
 
         content = QWidget(self)
+        content.setObjectName('walletContent')
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(18, 16, 18, 12)
         content_layout.setSpacing(10)
@@ -77,7 +99,6 @@ class WalletNavigation(QWidget):
         content_layout.addWidget(tabs, 1)
         shell_layout.addWidget(content, 1)
 
-        self.navigation.currentRowChanged.connect(tabs.setCurrentIndex)
         tabs.currentChanged.connect(self._current_changed)
         self._compact = False
         self.refresh()
@@ -92,6 +113,7 @@ class WalletNavigation(QWidget):
 
     def _refresh_palette_styles(self):
         self.setStyleSheet(self.styleSheet())
+        self.refresh()
         self._palette_refresh_pending = False
 
     def resizeEvent(self, event):
@@ -105,19 +127,38 @@ class WalletNavigation(QWidget):
 
     def refresh(self):
         """Reflect optional tabs added or removed through the View menu."""
-        self.navigation.blockSignals(True)
-        self.navigation.clear()
+        focused = self.button_group.checkedId() if any(
+            button.hasFocus() for button in self.button_group.buttons()) else -1
+        for button in self.button_group.buttons():
+            self.button_group.removeButton(button)
+            self.navigation_layout.removeWidget(button)
+            button.deleteLater()
         for index in range(self.tabs.count()):
             label = self.tabs.tabText(index)
-            item = QListWidgetItem(self.tabs.tabIcon(index), "" if self._compact else label)
-            item.setToolTip(label)
-            item.setData(Qt.ItemDataRole.AccessibleTextRole, label)
-            self.navigation.addItem(item)
-        self.navigation.setCurrentRow(self.tabs.currentIndex())
-        self.navigation.blockSignals(False)
+            icon_name = self.tabs.widget(index).property('navigationIcon')
+            icon = navigation_icon(icon_name, self.palette()) if icon_name else self.tabs.tabIcon(index)
+            button = QToolButton()
+            button.setObjectName('navigationButton')
+            button.setAccessibleName(label)
+            button.setToolTip(label)
+            button.setIcon(icon)
+            button.setIconSize(QSize(20, 20))
+            button.setText('' if self._compact else label)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            button.setCheckable(True)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            self.button_group.addButton(button, index)
+            self.navigation_layout.insertWidget(index, button)
         self._current_changed(self.tabs.currentIndex())
+        if focused >= 0 and (button := self.button_group.button(self.tabs.currentIndex())):
+            button.setFocus()
+
+    def _navigation_toggled(self, index, checked):
+        if checked:
+            self.tabs.setCurrentIndex(index)
 
     def _current_changed(self, index):
-        with QSignalBlocker(self.navigation):
-            self.navigation.setCurrentRow(index)
+        if button := self.button_group.button(index):
+            button.setChecked(True)
         self.title.setText(self.tabs.tabText(index) if index >= 0 else '')

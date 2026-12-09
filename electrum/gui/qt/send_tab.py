@@ -70,6 +70,11 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         from .paytoedit import PayToEdit
         self.amount_e = BTCAmountEdit(self.window.get_decimal_point)
         self.payto_e = PayToEdit(self)
+        recipient_hint = _('Bitcoin address, Lightning invoice, or contact')
+        self.payto_e.line_edit.setPlaceholderText(recipient_hint)
+        self.payto_e.text_edit.setPlaceholderText(recipient_hint)
+        self.payto_e.line_edit.setAccessibleName(_('Pay to'))
+        self.payto_e.text_edit.setAccessibleName(_('Pay to'))
         msg = (_("Recipient of the funds.")
                + "\n\n"
                + _("This field can contain:") + "\n"
@@ -99,6 +104,8 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         description_label = HelpLabel(_('Description'), msg)
         grid.addWidget(description_label, 1, 0)
         self.message_e = SizedFreezableLineEdit(width=600)
+        self.message_e.setAccessibleName(_('Description'))
+        description_label.setBuddy(self.message_e)
         grid.addWidget(self.message_e, 1, 1, 1, 4)
 
         msg = _('Comment for recipient')
@@ -115,6 +122,8 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
                + _('Keyboard shortcut: type "!" to send all your coins.'))
         amount_label = HelpLabel(_('Amount'), msg)
         grid.addWidget(amount_label, 3, 0)
+        self.amount_e.setAccessibleName(_('Amount'))
+        amount_label.setBuddy(self.amount_e)
 
         amount_widgets = QHBoxLayout()
         amount_widgets.addWidget(self.amount_e)
