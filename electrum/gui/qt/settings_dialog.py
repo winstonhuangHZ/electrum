@@ -222,7 +222,7 @@ class SettingsDialog(QDialog, QtEventListener):
 
         colortheme_combo = QComboBox()
         colortheme_combo.addItem(_("System"), "default")
-        colortheme_combo.addItem("qdarkstyle", "dark")
+        colortheme_combo.addItem(_("Dark") if platform.is_mac() else "qdarkstyle", "dark")
         index = colortheme_combo.findData(self.config.GUI_QT_COLOR_THEME)
         colortheme_combo.setCurrentIndex(index)
         colortheme_label = QLabel(self.config.cv.GUI_QT_COLOR_THEME.get_short_desc() + ':')

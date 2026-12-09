@@ -233,7 +233,16 @@ class ElectrumGui(BaseElectrumGui, Logger):
              - in TxDialog, the receiving/change address colors
         """
         use_dark_theme = self.config.GUI_QT_COLOR_THEME == 'dark'
-        if use_dark_theme:
+        # On macOS, combining qdarkstyle's application-wide blue backgrounds
+        # with our neutral wallet styling leaves individual labels and panes
+        # mismatched, and does not change the native title bar. Use Qt's native
+        # appearance override there so the window, palette and controls agree.
+        native_appearance = platform.is_mac() and hasattr(self.app.styleHints(), 'setColorScheme')
+        if native_appearance:
+            self.app.setStyleSheet(self._default_qtstylesheet)
+            self.app.styleHints().setColorScheme(
+                Qt.ColorScheme.Dark if use_dark_theme else Qt.ColorScheme.Unknown)
+        elif use_dark_theme:
             try:
                 import qdarkstyle
                 self.app.setStyleSheet(qdarkstyle.load_stylesheet_pyqt6())
@@ -243,7 +252,7 @@ class ElectrumGui(BaseElectrumGui, Logger):
         else:
             self.app.setStyleSheet(self._default_qtstylesheet)
         # Apply any necessary stylesheet patches
-        patch_qt_stylesheet(use_dark_theme=use_dark_theme)
+        patch_qt_stylesheet(use_dark_theme=use_dark_theme and not native_appearance)
         # Even if we ourselves don't set the dark theme,
         # the OS/window manager/etc might set *a dark theme*.
         # Hence, try to choose colors accordingly:
