@@ -39,7 +39,7 @@ import concurrent.futures
 import inspect
 
 from PyQt6.QtGui import QPixmap, QKeySequence, QIcon, QCursor, QFont, QFontMetrics, QAction, QShortcut
-from PyQt6.QtCore import Qt, QEvent, QRect, QStringListModel, QSize, pyqtSignal, QTimer
+from PyQt6.QtCore import Qt, QEvent, QRect, QStringListModel, QSize, pyqtSignal, QTimer, qVersion
 from PyQt6.QtWidgets import (QMessageBox, QTabWidget, QMenuBar, QFileDialog, QCheckBox, QLabel,
                              QVBoxLayout, QGridLayout, QLineEdit, QHBoxLayout, QPushButton, QScrollArea, QTextEdit,
                              QMainWindow, QInputDialog, QWidget, QSizePolicy, QStatusBar, QToolTip,
@@ -252,7 +252,13 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
 
         tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        central_widget = QScrollArea()
+        # Qt's macOS accessibility bridge can crash when item views refresh
+        # (QTBUG-149612). Retain upstream's container on affected runtimes.
+        qt_version = tuple(int(part) for part in qVersion().split('.')[:3])
+        if platform.is_mac() and qt_version < (6, 12, 1):
+            central_widget = QScrollArea()
+        else:
+            central_widget = QWidget()
         vbox = QVBoxLayout(central_widget)
         vbox.setContentsMargins(0, 0, 0, 0)
         self.wallet_navigation = WalletNavigation(tabs, central_widget)

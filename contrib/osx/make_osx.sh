@@ -9,7 +9,7 @@
 set -e
 
 export LC_ALL=C TZ=UTC
-export MACOSX_DEPLOYMENT_TARGET=12.0
+export MACOSX_DEPLOYMENT_TARGET=14.0
 export PYTHONDONTWRITEBYTECODE=1  # don't create __pycache__/ folders with .pyc files
 export GCC_STRIP_BINARIES=1
 
