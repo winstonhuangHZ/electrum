@@ -1,0 +1,32 @@
+name: Personal macOS build
+
+on:
+  push:
+    branches: [personal/ui-modernization]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+      - name: Build unsigned macOS applications
+        run: PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin ./contrib/osx/make_osx.sh
+      - name: Upload unsigned DMGs
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: electrum-personal-macos-${{ github.sha }}
+          path: dist/*.dmg
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0

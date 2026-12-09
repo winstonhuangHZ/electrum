@@ -39,9 +39,9 @@ import concurrent.futures
 import inspect
 
 from PyQt6.QtGui import QPixmap, QKeySequence, QIcon, QCursor, QFont, QFontMetrics, QAction, QShortcut
-from PyQt6.QtCore import Qt, QRect, QStringListModel, QSize, pyqtSignal, QTimer
+from PyQt6.QtCore import Qt, QEvent, QRect, QStringListModel, QSize, pyqtSignal, QTimer
 from PyQt6.QtWidgets import (QMessageBox, QTabWidget, QMenuBar, QFileDialog, QCheckBox, QLabel,
-                             QVBoxLayout, QGridLayout, QLineEdit, QHBoxLayout, QPushButton, QScrollArea, QTextEdit,
+                             QVBoxLayout, QGridLayout, QLineEdit, QHBoxLayout, QPushButton, QTextEdit,
                              QMainWindow, QInputDialog, QWidget, QSizePolicy, QStatusBar, QToolTip,
                              QMenu, QToolButton, QDialog)
 
@@ -78,6 +78,8 @@ from electrum.fee_policy import FeePolicy
 
 from electrum.gui.common_qt.util import TaskThread, QtEventListener, qt_event_listener
 
+from .wallet_navigation import WalletNavigation
+from .overview import Overview
 from .rate_limiter import rate_limited
 from .exception_window import Exception_Hook
 from .amountedit import BTCAmountEdit
@@ -171,6 +173,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
 
     def __init__(self, gui_object: 'ElectrumGui', wallet: Abstract_Wallet):
         QMainWindow.__init__(self)
+        self._palette_refresh_pending = False
         self.gui_object = gui_object
         self.should_stop_wallet_on_close = True
         self.config = config = gui_object.config  # type: SimpleConfig
@@ -218,7 +221,10 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         self.notes_tab = self.create_notes_tab()
         self.contacts_tab = self.create_contacts_tab()
         self.channels_tab = self.create_channels_tab()
-        tabs.addTab(self.create_history_tab(), read_QIcon("tab_history.png"), _('History'))
+        self.overview_tab = Overview(self)
+        self.history_tab = self.create_history_tab()
+        tabs.addTab(self.overview_tab, read_QIcon("electrum.png"), _('Overview'))
+        tabs.addTab(self.history_tab, read_QIcon("tab_history.png"), _('History'))
         tabs.addTab(self.send_tab, read_QIcon("tab_send.png"), _('Send'))
         tabs.addTab(self.receive_tab, read_QIcon("tab_receive.png"), _('Receive'))
 
@@ -238,10 +244,11 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
 
         tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        central_widget = QScrollArea()
+        central_widget = QWidget()
         vbox = QVBoxLayout(central_widget)
         vbox.setContentsMargins(0, 0, 0, 0)
-        vbox.addWidget(tabs)
+        self.wallet_navigation = WalletNavigation(tabs, central_widget)
+        vbox.addWidget(self.wallet_navigation)
         vbox.addWidget(coincontrol_sb)
 
         self.setCentralWidget(central_widget)
@@ -315,6 +322,19 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
             self._update_check_thread = UpdateCheckThread()
             self._update_check_thread.checked.connect(on_version_received)
             self._update_check_thread.start()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.PaletteChange
+                and not getattr(self, '_palette_refresh_pending', True)):
+            self._palette_refresh_pending = True
+            QTimer.singleShot(0, self._refresh_palette_styles)
+
+    def _refresh_palette_styles(self):
+        # The window's status-bar patch is a stylesheet, whose palette roles
+        # need to be resolved again when the system appearance changes.
+        self.setStyleSheet(self.styleSheet())
+        self._palette_refresh_pending = False
 
     def run_coroutine_dialog(self, coro, text):
         """ run coroutine in a waiting dialog, with a Cancel button that cancels the coroutine"""
@@ -418,6 +438,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         else:
             i = self.tabs.indexOf(tab)
             self.tabs.removeTab(i)
+        self.wallet_navigation.refresh()
 
     def push_top_level_window(self, window):
         '''Used for e.g. tx dialog box to ensure new dialogs are appropriately
@@ -1102,6 +1123,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
             name_and_version = self.get_app_name_and_version_str()
             self.tray.setToolTip(f"{name_and_version} ({network_text})")
         self.balance_label.setText(balance_text or network_text)
+        self.overview_tab.update_status(balance_text, network_text)
         if self.status_button:
             self.status_button.setIcon(icon)
 
@@ -1230,6 +1252,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
                 self.qr_window_geometry = self.qr_window.geometry()
                 self.qr_window.setVisible(False)
         self.receive_tab.update_receive_qr_window()
+
+    def show_history_tab(self):
+        self.tabs.setCurrentIndex(self.tabs.indexOf(self.history_tab))
 
     def show_send_tab(self):
         self.tabs.setCurrentIndex(self.tabs.indexOf(self.send_tab))
@@ -1809,7 +1834,8 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         sb.setFixedHeight(sb_height)
 
         # remove border of all items in status bar
-        self.setStyleSheet("QStatusBar::item { border: 0px;} ")
+        self.setStyleSheet("QStatusBar { background: palette(window); color: palette(window-text); } "
+                           "QStatusBar::item { border: 0px; }")
 
         self.search_box = QLineEdit()
         self.search_box.textChanged.connect(self.do_search)
