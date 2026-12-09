@@ -263,7 +263,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         vbox = QVBoxLayout(central_widget)
         vbox.setContentsMargins(0, 0, 0, 0)
         self.wallet_navigation = WalletNavigation(
-            tabs, central_widget, on_preferences=self.settings_dialog)
+            tabs, central_widget, on_preferences=self.settings_dialog,
+            on_balance=self.show_balance_dialog,
+            force_dark=self.config.GUI_QT_COLOR_THEME == 'dark')
         vbox.addWidget(self.wallet_navigation)
         vbox.addWidget(coincontrol_sb)
 
@@ -1148,6 +1150,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
             name_and_version = self.get_app_name_and_version_str()
             self.tray.setToolTip(f"{name_and_version} ({network_text})")
         self.balance_label.setText(balance_text or network_text)
+        self.balance_label.setVisible(bool(balance_value))
+        if hasattr(self, 'wallet_navigation'):
+            self.wallet_navigation.set_network_status(network_text)
         self.overview_tab.update_status(balance_value, network_text)
         if self.status_button:
             self.status_button.setIcon(icon)
@@ -1860,7 +1865,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
 
         # remove border of all items in status bar
         self.setStyleSheet("QStatusBar { background: palette(window); color: palette(window-text); } "
-                           "QStatusBar::item { border: 0px; }")
+                           "QStatusBar::item { border: 0px; } "
+                           "QStatusBar QToolButton { background: transparent; border: 0; padding: 3px 6px; } "
+                           "QStatusBar QToolButton:hover { background: palette(midlight); }")
 
         self.search_box = QLineEdit()
         self.search_box.textChanged.connect(self.do_search)

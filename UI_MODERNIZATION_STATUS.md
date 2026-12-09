@@ -2,6 +2,8 @@
 
 This branch is an experimental desktop UI redesign. It is not ready for use with real funds.
 Navigation, overview, send, receive and the wallet creation shell have been reworked.
+The main wallet shell now uses neutral theme tokens and an original Electrum mark;
+the supplied overview reference is saved under design/references.
 Settings have been regrouped and stale transaction-fee displays cleared. Transaction
 confirmation, error states and the remaining advanced workflows still need further design
 and validation.

@@ -16,12 +16,14 @@ class Overview(QWidget):
         self.window = window
         self.history_list = history_list
         layout = QVBoxLayout(self)
-        layout.setSpacing(12)
+        layout.setSpacing(14)
 
-        layout.addWidget(QLabel(_('Wallet balance'), self))
+        balance_heading = QLabel(_('Wallet balance'), self)
+        balance_heading.setObjectName('secondaryText')
+        layout.addWidget(balance_heading)
         self.balance = QLabel('--', self)
         balance_font = self.balance.font()
-        balance_font.setPointSizeF(balance_font.pointSizeF() * 1.5)
+        balance_font.setPointSizeF(balance_font.pointSizeF() * 2.1)
         balance_font.setBold(True)
         self.balance.setFont(balance_font)
         self.balance.setWordWrap(True)
@@ -29,12 +31,14 @@ class Overview(QWidget):
         layout.addWidget(self.balance)
 
         self.network_status = QLabel(_('Loading wallet...'), self)
+        self.network_status.setObjectName('secondaryText')
         self.network_status.setWordWrap(True)
         layout.addWidget(self.network_status)
 
         actions = QHBoxLayout()
         actions.setSpacing(8)
         send = QPushButton(_('Send'), self)
+        send.setObjectName('primaryAction')
         send.clicked.connect(window.show_send_tab)
         receive = QPushButton(_('Receive'), self)
         receive.clicked.connect(window.show_receive_tab)
@@ -44,11 +48,12 @@ class Overview(QWidget):
         layout.addLayout(actions)
 
         separator = QFrame(self)
+        separator.setObjectName('sectionDivider')
         separator.setFrameShape(QFrame.Shape.HLine)
         layout.addWidget(separator)
 
         heading = QHBoxLayout()
-        activity_label = QLabel(_('History'), self)
+        activity_label = QLabel(_('Recent activity'), self)
         activity_font = activity_label.font()
         activity_font.setBold(True)
         activity_label.setFont(activity_font)
@@ -76,9 +81,17 @@ class Overview(QWidget):
         self.history_preview.doubleClicked.connect(self._open_history_item)
         layout.addWidget(self.history_preview)
 
-        self.history_summary = QLabel(self)
+        self.empty_state = QFrame(self)
+        self.empty_state.setObjectName('emptyState')
+        self.empty_state.setMinimumHeight(120)
+        empty_layout = QVBoxLayout(self.empty_state)
+        empty_layout.addStretch(1)
+        self.history_summary = QLabel(self.empty_state)
+        self.history_summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.history_summary.setWordWrap(True)
-        layout.addWidget(self.history_summary)
+        empty_layout.addWidget(self.history_summary)
+        empty_layout.addStretch(1)
+        layout.addWidget(self.empty_state)
         layout.addStretch(1)
 
         self.history_model.modelReset.connect(self._update_history_state)
@@ -97,6 +110,7 @@ class Overview(QWidget):
         has_history = self.history_model.rowCount() > 0
         self.history_preview.setVisible(has_history)
         self.history_summary.setVisible(not has_history)
+        self.empty_state.setVisible(not has_history)
         self.history_summary.setText(_('No transactions to show.'))
 
     def update_status(self, balance, network):

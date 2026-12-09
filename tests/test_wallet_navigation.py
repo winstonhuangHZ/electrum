@@ -20,13 +20,18 @@ class TestWalletNavigation(unittest.TestCase):
         for name in ('Overview', 'History', 'Send', 'Receive'):
             self.tabs.addTab(QWidget(), name)
         self.opened_preferences = False
-        self.shell = WalletNavigation(self.tabs, on_preferences=self.open_preferences)
+        self.opened_balance = False
+        self.shell = WalletNavigation(self.tabs, on_preferences=self.open_preferences,
+                                      on_balance=self.open_balance)
         self.shell.resize(900, 600)
         self.shell.show()
         self.app.processEvents()
 
     def open_preferences(self):
         self.opened_preferences = True
+
+    def open_balance(self):
+        self.opened_balance = True
 
     def tearDown(self):
         self.shell.close()
@@ -50,6 +55,7 @@ class TestWalletNavigation(unittest.TestCase):
         self.assertEqual(self.tabs.currentIndex(), 0)
 
     def test_compact_navigation_keeps_accessible_names(self):
+        self.shell.set_network_status('Offline')
         self.shell.resize(650, 500)
         self.app.processEvents()
         self.assertEqual(self.shell.sidebar.width(), 64)
@@ -57,9 +63,13 @@ class TestWalletNavigation(unittest.TestCase):
         self.assertEqual(button.text(), '')
         self.assertEqual(button.accessibleName(), 'Overview')
         self.assertEqual(self.shell.preferences_button.accessibleName(), 'Preferences')
+        self.assertIn('Offline', self.shell.network_label.accessibleName())
+        self.shell.network_label.click()
+        self.assertTrue(self.opened_balance)
         self.shell.resize(900, 600)
         self.app.processEvents()
         self.assertEqual(self.shell.button_group.button(0).text(), 'Overview')
+        self.assertIn('Offline', self.shell.network_label.text())
 
     def test_palette_changes_repolish_shell(self):
         original = self.app.palette()

@@ -3,6 +3,7 @@
 from PyQt6.QtCore import QByteArray, QRectF, Qt
 from PyQt6.QtGui import QIcon, QPainter, QPalette, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
+from electrum.util import resource_path
 
 # Strokes share the same 24-unit grid, weight and rounded ends.
 _PATHS = {
@@ -40,3 +41,17 @@ def navigation_icon(name: str, palette: QPalette) -> QIcon:
         painter.end()
         icon.addPixmap(pixmap, mode)
     return icon
+
+
+def electrum_mark(palette: QPalette) -> QPixmap:
+    """Recolor the original Electrum logo while preserving its silhouette."""
+    pixmap = QPixmap(48, 48)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    renderer = QSvgRenderer(resource_path('gui', 'icons', 'electrum_darkblue.svg'))
+    painter = QPainter(pixmap)
+    renderer.render(painter, QRectF(0, 0, 48, 48))
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(pixmap.rect(), palette.color(QPalette.ColorRole.Text))
+    painter.end()
+    pixmap.setDevicePixelRatio(2)
+    return pixmap

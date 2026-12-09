@@ -179,6 +179,7 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         # both the request form and its list.
         self.searchable_list = self.request_list
         page = QWidget(self)
+        page.setObjectName('walletFormPage')
         vbox = QVBoxLayout(page)
         vbox.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         vbox.addLayout(self.toolbar)
@@ -189,6 +190,7 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         vbox.setStretchFactor(hbox, 40)
         vbox.setStretchFactor(self.request_list, 60)
         scroll = QScrollArea(self)
+        scroll.setObjectName('walletFormScroll')
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
         scroll.setWidget(page)

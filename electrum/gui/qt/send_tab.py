@@ -200,6 +200,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         hbox.addStretch(1)
 
         page = QWidget(self)
+        page.setObjectName('walletFormPage')
         vbox = QVBoxLayout(page)
         vbox.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         vbox.addLayout(self.toolbar)
@@ -209,6 +210,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         vbox.addWidget(self.invoice_list)
         vbox.setStretchFactor(self.invoice_list, 1000)
         scroll = QScrollArea(self)
+        scroll.setObjectName('walletFormScroll')
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
         scroll.setWidget(page)
